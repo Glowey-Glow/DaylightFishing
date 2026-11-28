@@ -7,8 +7,9 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 ---
 
 ## New in 1.10.2
-- **Mastercraft is no longer supported** (it was deemed predatory). If it's installed you're told once per login to remove it, and what Fishing still kept of its settings is deleted.
+- **Combat Fixes:** no "Interface action failed" when the catch list or trainer box changes during a fight, and the tour's One Key step no longer stumbles in a fight.
 - The Glowey's Plugins settings window (without Daylight UI) has a scroll bar you can drag, or click on its track to jump there.
+- **Mastercraft is no longer supported:** it was deemed predatory and should be removed. If it's installed, you're told once per login. What Fishing still kept of its settings is deleted.
 - In the AddOns list, Glowey's Fishing now sits under one **Glowey's Addons** heading with the rest of Glowey's addons.
 
 ---
