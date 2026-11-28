@@ -1,6 +1,7 @@
 # Glowey's Fishing
 
 ## 1.10.2
+- No "Interface action failed because of an AddOn" when the catch list or trainer box changes during a fight: what they tell the game's controller cursor waits until the fight is over.
 - The Glowey's plugins settings window (without Daylight UI): its scroll bar can be dragged, or its track clicked; the mouse wheel still scrolls it.
 - Mastercraft is no longer supported (it was deemed predatory); if it's installed you'll be told once per login to remove it. What Fishing still kept of Mastercraft's settings is deleted.
 - AddOns list: Glowey's Fishing sits under one "Glowey's Addons" heading with the rest of Glowey's addons.

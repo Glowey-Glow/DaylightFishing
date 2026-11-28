@@ -2087,6 +2087,14 @@ do
 	local prepared = setmetatable({}, { __mode = "k" })
 
 	local function PadOn() return ns.Pad ~= nil and ns.Pad.On() end
+	-- In a fight (the combat restriction, else the lockdown: Host.Fighting): the game's list refuses
+	-- addon code then and says "Interface action failed because of an AddOn" itself
+	-- (Blizzard_GamepadSmartNavigation/SecureHelper.lua wraps FrameShown / FrameHidden).
+	function SubMenus.Fighting()
+		local H = ns.Host
+		if H and H.Fighting then return H.Fighting() == true end
+		return InCombatLockdown() == true
+	end
 	-- The options' switches, grayed while the controller interface is off (read as the page is drawn).
 	function SubMenus.PadOff() return not PadOn() end
 
@@ -2109,7 +2117,7 @@ do
 	-- announcement comes a frame later and finds it listed already.) Leaving it, it hands the cursor
 	-- back to the game.
 	local function ListQuietly(f)
-		if not kept[f] or InCombatLockdown() or not f:IsVisible() or not PadOn() then return end
+		if not kept[f] or SubMenus.Fighting() or not f:IsVisible() or not PadOn() then return end
 		local m = Manager()
 		if not m then return end
 		f.skipGamepadAutoFocus = true
@@ -2119,7 +2127,7 @@ do
 
 	-- The cursor back to the game, the window still open and still reachable.
 	local function GiveBack(f)
-		if InCombatLockdown() then return end
+		if SubMenus.Fighting() then return end
 		local m = Manager()
 		if not m then return end
 		f.returnToPlayerControl = true
@@ -2148,7 +2156,7 @@ do
 		f:HookScript("OnHide", function(self)
 			if not listed[self] then return end
 			listed[self] = nil
-			if not InCombatLockdown() then
+			if not SubMenus.Fighting() then
 				local m = Manager()
 				if m then pcall(m.FrameHidden, m, self) end
 			end
@@ -2179,7 +2187,7 @@ do
 	-- and take the cursor while nothing shows.
 	function SubMenus.Sync(ending)
 		local pad = PadOn()
-		local on = active and pad and menu ~= nil and menu:IsShown() and not InCombatLockdown()
+		local on = active and pad and menu ~= nil and menu:IsShown() and not SubMenus.Fighting()
 		KEEP[1].frame, KEEP[2].frame = panel, box
 		for i, k in ipairs(KEEP) do
 			local f = k.frame
