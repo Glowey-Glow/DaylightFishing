@@ -1,5 +1,6 @@
 ## Interface: 16001
 ## Title: Glowey's |cffa335eeFishing|r
+## Category: Glowey's Addons
 ## IconTexture: Interface\AddOns\DaylightFishing\Media\icon.png
 ## Group: DaylightFishing
 ## Notes: Works on its own, and integrates with Daylight UI when it's installed (its options window, look and profiles). Fishing Mode from a data text button. Equips your pole, sets the sound up for fishing, and puts your bait and a one-button cast under your character.
