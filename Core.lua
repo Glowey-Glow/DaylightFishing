@@ -55,28 +55,10 @@ local DEFAULTS = {
 	padTrainerBox = false,
 }
 
--- Read once and kept until a setting of ours changes: the quiet screen asks several of them every
--- frame while you fish. Nothing is kept before login (the settings aren't there yet).
-local settings, settingsReady = {}, false
-local NONE = {}
-local function Get(path)
-	local v = settings[path]
-	if v ~= nil then
-		if v == NONE then return nil end
-		return v
-	end
-	local ok, value = pcall(API.GetSetting, ADDON, path)
-	if not ok or value == nil then value = DEFAULTS[path] end
-	if settingsReady then settings[path] = value == nil and NONE or value end
-	return value
-end
-me.On("Login", function()
-	settingsReady = true
-	wipe(settings)
-end)
-me.On("SettingChanged", function(scope)
-	if scope == ADDON then wipe(settings) end
-end)
+-- Read once and kept until a setting of ours changes (GloweyLib's Settings.lua): the quiet screen
+-- asks several of them every frame while you fish. Nothing is kept before login (the settings
+-- aren't there yet). Made before any handler of ours, so its SettingChanged runs first.
+local Get = ns.Settings.New(ADDON, DEFAULTS).Get
 
 local db, char     -- DaylightFishingDB (account), and this character's part of it
 
@@ -1737,9 +1719,9 @@ end
 
 local function BookName(rank)
 	if ENGLISH or not C_Item then return rank.itemName end
-	local name = C_Item.GetItemNameByID and C_Item.GetItemNameByID(rank.item)
-	if name and name ~= "" then return name end
-	if C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(rank.item) end
+	-- (GloweyLib's Items.lua: the game is asked to load it while it hasn't it yet.)
+	local name = ns.Items.Name(rank.item)
+	if name then return name end
 	return rank.itemName, true   -- (true: the game's own name is still on its way)
 end
 
@@ -1810,6 +1792,7 @@ end
 
 local box
 local RefreshBox
+local BOX_WAIT = "DaylightFishing.box"   -- (the box's wait for the book's name: Items.lua's owner key)
 
 -- A spot's map, when the game has it (Riverglades only exists on Forever).
 local function MapOf(spot)
@@ -2015,15 +1998,24 @@ function RefreshBox()
 		box:SetPoint("BOTTOMLEFT", menu, "TOPLEFT", 0, 6)
 	end
 	SkinWindow(box)
-	-- (Not English: the name events are heard while the book's or quest's name is missing.)
+	-- (Not English: while the book's or quest's name is missing, its answer is waited for. The
+	-- book's through GloweyLib's Items.lua, the quest's by the quest data event.)
 	if not ENGLISH then
-		local missing = false
+		local book, quest = false, false
 		if rank and rank.how == "book" then
-			missing = select(2, BookName(rank)) == true
+			book = select(2, BookName(rank)) == true
 		elseif rank and rank.how == "quest" then
-			missing = select(2, QuestName(rank)) == true
+			quest = select(2, QuestName(rank)) == true
 		end
-		events.Names(missing)
+		events.Names(quest)
+		if book then
+			-- (Only when it loaded: a failed load would ask again, and again.)
+			ns.Items.Want(rank.item, BOX_WAIT, function(_, ok)
+				if ok and box and box:IsShown() then RefreshBox() end
+			end)
+		else
+			ns.Items.Drop(BOX_WAIT)
+		end
 	end
 end
 
@@ -2049,7 +2041,10 @@ local function BuildBox()
 	box.note = API.Text(box, "tiny", "LEFT")
 	box.note:SetTextColor(TextColor("OFF"))
 	box:SetScript("OnShow", RefreshBox)
-	box:HookScript("OnHide", function() events.Names(false) end)
+	box:HookScript("OnHide", function()
+		events.Names(false)
+		ns.Items.Drop(BOX_WAIT)
+	end)
 	-- A controller (Guide.lua's Pad): the cursor moves over the places, closest first; A sets the
 	-- waypoint, B closes the box (kept open by Trainer Box Always On, B only gives the cursor back
 	-- to the game).
@@ -2459,16 +2454,14 @@ function events.Fishing(on)
 	end
 end
 
--- The book's and the quest's names in the game's language (not English): heard only while the
--- trainer box shows and one of them is still missing (RefreshBox), not for every item the game
--- loads anywhere.
+-- The quest's name in the game's language (not English): heard only while the trainer box shows
+-- and the name is still missing (RefreshBox), not for every quest the game loads. (The book's
+-- name: GloweyLib's Items.lua, the same way.)
 function events.Names(on)
 	on = on == true and not ENGLISH
 	if on == (events.namesOn == true) then return end
 	events.namesOn = on
-	for _, e in ipairs({ "GET_ITEM_INFO_RECEIVED", "QUEST_DATA_LOAD_RESULT" }) do
-		if on then events:RegisterEvent(e) else events:UnregisterEvent(e) end
-	end
+	if on then events:RegisterEvent("QUEST_DATA_LOAD_RESULT") else events:UnregisterEvent("QUEST_DATA_LOAD_RESULT") end
 end
 
 local function IsFishing(spellID)
@@ -2507,51 +2500,76 @@ end
 -- wins by default: "Fights while fishing" (mastercraftFights) on switches that one Mastercraft
 -- setting off and records what it was; off gives the recorded value back. Its setting is read live
 -- from its saved settings, so the change holds at once. Asked once, the first time both are loaded.
-local function MastercraftSettings()
+-- The taking and giving back is GloweyLib's Handover.lua (its records in db.handover.took).
+local MC = {}   -- (one table: Core.lua's main chunk is near Lua 5.1's 200 locals)
+
+function MC.Settings()
 	if not (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Mastercraft")) then return nil end
 	local mdb = _G.MastercraftDB
 	return type(mdb) == "table" and type(mdb.settings) == "table" and mdb.settings or nil
 end
 
-local function ApplyMastercraft()
-	local ms = MastercraftSettings()
-	if not ms or not db then return end
-	if Get("mastercraftFights") ~= false then
-		if db.mastercraftWas == nil then db.mastercraftWas = ms.fishAfterFight ~= false end
-		ms.fishAfterFight = false
-	elseif db.mastercraftWas ~= nil then
-		ms.fishAfterFight = db.mastercraftWas
-		db.mastercraftWas = nil
-	end
-	-- Its "Hide the game's interface" (fishHideUI) and our "Fade the UI while fishing" both set the
-	-- UI's opacity and put back what they found, so with both on the UI can stay faded. While our
-	-- fade is on (and we handle the overlaps), its hiding is held at "never", what it was recorded;
-	-- turning our fade off, or Revert to Mastercraft, gives it back.
-	if Get("fadeUI") ~= false and Get("mastercraftFights") ~= false then
-		if db.mastercraftHideWas == nil then db.mastercraftHideWas = ms.fishHideUI or "never" end
-		ms.fishHideUI = "never"
-	elseif db.mastercraftHideWas ~= nil then
-		ms.fishHideUI = db.mastercraftHideWas
-		db.mastercraftHideWas = nil
+-- Its "After the fight" (off: false), and its "Hide the game's interface" (fishHideUI, off:
+-- "never"): that one and our "Fade the UI while fishing" both set the UI's opacity and put back
+-- what they found, so with both on the UI can stay faded. While our fade is on (and we handle the
+-- overlaps), its hiding is held at "never", what it was recorded; turning our fade off, or Revert
+-- to Mastercraft, gives it back.
+MC.FIGHT, MC.HIDE = "mc.fishAfterFight", "mc.fishHideUI"
+ns.Handover.Define(ADDON, MC.FIGHT, ns.Handover.Field("Mastercraft", "MastercraftDB.settings", "fishAfterFight", false))
+ns.Handover.Define(ADDON, MC.HIDE, ns.Handover.Field("Mastercraft", "MastercraftDB.settings", "fishHideUI", "never"))
+
+function MC.Apply()
+	if not db or not MC.Settings() then return end
+	local ours = Get("mastercraftFights") ~= false
+	if ours then ns.Handover.Take(ADDON, MC.FIGHT) else ns.Handover.Give(ADDON, MC.FIGHT) end
+	if ours and Get("fadeUI") ~= false then ns.Handover.Take(ADDON, MC.HIDE) else ns.Handover.Give(ADDON, MC.HIDE) end
+end
+
+-- (Before Handover.lua, what was taken was kept in db.mastercraftWas and db.mastercraftHideWas:
+-- moved in once, the old fields then dropped.)
+function MC.Migrate()
+	for old, key in pairs({ mastercraftWas = MC.FIGHT, mastercraftHideWas = MC.HIDE }) do
+		if db[old] ~= nil and (ns.Handover.Adopt(ADDON, key, db[old]) or ns.Handover.Taken(ADDON, key)) then
+			db[old] = nil
+		end
 	end
 end
 
-local function AskMastercraft()
-	if not MastercraftSettings() or db.mastercraftAsked then return end
+MC.ASK = L["Mastercraft puts your fishing pole back on after every fight, and Glowey's Fishing ends Fishing Mode in a fight. Which one handles fights while you fish?\n\nGlowey's Fishing turns off Mastercraft's \"After the fight: your fishing gear back on\". You can change this any time: Fishing > Fights While Fishing."]
+
+function MC.Choose(ours)
+	-- (Guarded: a failed save never breaks the question.)
+	pcall(DUI.Set, DUI, ADDON, "mastercraftFights", ours)
+end
+
+function MC.Ask()
+	if not MC.Settings() or db.mastercraftAsked then return end
 	-- (A first launch: the welcome says it instead, and Revert in the options gives it back.)
 	if ns.Guide and not (type(db.guide) == "table" and db.guide.welcomed) then
 		db.mastercraftAsked = true
 		return
 	end
+	-- On the guide's card (Handover.AskOnce: its look and the controller, never over the welcome or
+	-- a tour; asked again a few times later while it can't show), kept in db.mastercraftAsked.
+	local _, why = ns.Handover.AskOnce({
+		owner = ADDON, id = "mastercraft",
+		title = L["Fights While Fishing"], body = MC.ASK,
+		main = { L["Glowey's Fishing"], function() MC.Choose(true) end },
+		other = { L["Mastercraft"], function() MC.Choose(false) end },
+		when = function() return MC.Settings() ~= nil end,
+		asked = function() return db.mastercraftAsked == true end,
+		setAsked = function() db.mastercraftAsked = true end,
+	})
+	if why ~= "no guide" then return end
+	-- (No guide card: the game's popup.)
 	db.mastercraftAsked = true
 	StaticPopupDialogs.DAYLIGHTFISHING_MASTERCRAFT = {
-		text = L["Mastercraft puts your fishing pole back on after every fight, and Glowey's Fishing ends Fishing Mode in a fight. Which one handles fights while you fish?\n\nGlowey's Fishing turns off Mastercraft's \"After the fight: your fishing gear back on\". You can change this any time: Fishing > Fights While Fishing."],
+		text = MC.ASK,
 		button1 = L["Glowey's Fishing"],
 		button2 = L["Mastercraft"],
-		-- (Guarded: a failed save never breaks the game's popup.)
-		OnAccept = function() pcall(DUI.Set, DUI, ADDON, "mastercraftFights", true) end,
+		OnAccept = function() MC.Choose(true) end,
 		OnCancel = function(_, _, reason)
-			if reason == "clicked" then pcall(DUI.Set, DUI, ADDON, "mastercraftFights", false) end
+			if reason == "clicked" then MC.Choose(false) end
 		end,
 		timeout = 0, whileDead = true, hideOnEscape = false, preferredIndex = 3,
 	}
@@ -2559,85 +2577,8 @@ local function AskMastercraft()
 end
 
 me.On("SettingChanged", function(scope, path)
-	if scope == ADDON and (path == "mastercraftFights" or path == "fadeUI") then ApplyMastercraft() end
+	if scope == ADDON and (path == "mastercraftFights" or path == "fadeUI") then MC.Apply() end
 end)
-
--- ---------------------------------------------------------------------------------------------
--- This character's record in a table kept by "Name-Realm". On 2026-11-20 the game stopped giving
--- realm names on this client (GetRealmName() is ""; Daylight UI 2.1.2 DB.lua:226-238), so every
--- character's key turned into "Name-" and what it had saved looked gone. Now:
---   1. The key this character was given before (owners: GUID -> key) is its key: the GUID stays the
---      same whatever the game says the realm is, so this can't happen again.
---   2. Else the key the game gives now, "Name-Realm" or "Name-"; a key another character holds
---      (two characters share a first name) is left to it, and this one is kept by its GUID.
---   3. A record that is new or empty, with no realm name to go by, takes a copy of what the
---      character had before: the "Name-Realm" record Daylight UI finds for it (DB.ShortKey gives
---      the same key from its own saved characters, DB.lua:181-249), else the only "Name-<realm>"
---      record there is, else the record it shared until now. Two to choose from: none is taken.
--- Nothing is deleted and no record is written over: the old ones stay where they were.
--- nil while the game doesn't know the character yet (the caller then waits, or uses nothing).
--- ---------------------------------------------------------------------------------------------
-do
-	local function EmptyRecord(t)
-		for _, v in pairs(t) do
-			if type(v) ~= "table" or not EmptyRecord(v) then return false end
-		end
-		return true
-	end
-
-	local function CopyRecord(v)
-		if type(v) ~= "table" then return v end
-		local out = {}
-		for k, x in pairs(v) do out[k] = CopyRecord(x) end
-		return out
-	end
-
-	function Fishing.CharKey(records, owners)
-		local guid, name = UnitGUID("player"), UnitName("player")
-		if type(guid) ~= "string" or guid == "" or type(name) ~= "string" or name == "" or name == (UNKNOWNOBJECT or "Unknown") then
-			return nil
-		end
-		local kept = owners[guid]
-		if type(kept) == "string" and type(records[kept]) == "table" then return kept end
-		local realm = GetRealmName()
-		if type(realm) ~= "string" then realm = "" end
-		local bare = name .. "-"
-		local key = bare .. realm
-		local taken = {}
-		for g, k in pairs(owners) do
-			if g ~= guid then taken[k] = true end
-		end
-		local shared
-		if taken[key] then key, shared = guid, key end
-		if type(records[key]) ~= "table" then records[key] = {} end
-		owners[guid] = key
-		if realm ~= "" or not EmptyRecord(records[key]) then return key end
-		-- (What it had before.)
-		local old
-		local D = _G.DaylightUI
-		local short = type(D) == "table" and type(D.DB) == "table" and D.DB.ShortKey
-		if type(short) == "function" then
-			local ok, k = pcall(short)
-			if ok and type(k) == "string" and #k > #bare and k:sub(1, #bare) == bare and type(records[k]) == "table" then old = k end
-		end
-		if not old then
-			local n = 0
-			for k, v in pairs(records) do
-				if type(k) == "string" and type(v) == "table" and #k > #bare and k:sub(1, #bare) == bare and owners[k] == nil
-					and k ~= key then
-					n = n + 1
-					old = k
-				end
-			end
-			if n ~= 1 then old = nil end
-		end
-		old = old or shared
-		if old and old ~= key and type(records[old]) == "table" then
-			for k, v in pairs(records[old]) do records[key][k] = CopyRecord(v) end
-		end
-		return key
-	end
-end
 
 local function Login()
 	DaylightFishingDB = DaylightFishingDB or {}
@@ -2645,7 +2586,7 @@ local function Login()
 	db.chars = db.chars or {}
 	-- (db.charOwners: GUID -> this character's key in db.chars.)
 	if type(db.charOwners) ~= "table" then db.charOwners = {} end
-	local who = Fishing.CharKey(db.chars, db.charOwners) or ((UnitName("player") or "?") .. "-" .. (GetRealmName() or "?"))
+	local who = ns.Text.CharKey(db.chars, db.charOwners) or ((UnitName("player") or "?") .. "-" .. (GetRealmName() or "?"))
 	db.chars[who] = db.chars[who] or {}
 	char = db.chars[who]
 	-- A new session at each login (a /reload keeps the catch).
@@ -2671,8 +2612,9 @@ local function Login()
 		UpdateBroker()
 	end)
 	UpdateBroker()
-	ApplyMastercraft()
-	AskMastercraft()
+	MC.Migrate()
+	MC.Apply()
+	MC.Ask()
 	-- (Before the welcome, which comes 4 seconds after login and waits while the key box is open.)
 	C_Timer.After(2, Fishing.FirstKey)
 	if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("ForeverFishing") then
@@ -2689,10 +2631,10 @@ events:SetScript("OnEvent", function(_, event, a, b, c, d)
 		return
 	end
 	if not db then return end
-	if event == "GET_ITEM_INFO_RECEIVED" or event == "QUEST_DATA_LOAD_RESULT" then
-		-- The book's or the quest's name in the game's language came in: the box shows it.
+	if event == "QUEST_DATA_LOAD_RESULT" then
+		-- The quest's name in the game's language came in: the box shows it.
 		-- (Only when it loaded: a failed load would ask again, and again.)
-		if (a == 16083 or a == 6607) and b and RefreshBox then RefreshBox() end
+		if a == 6607 and b and RefreshBox then RefreshBox() end
 		return
 	end
 	if event == "LOOT_READY" or event == "LOOT_OPENED" then

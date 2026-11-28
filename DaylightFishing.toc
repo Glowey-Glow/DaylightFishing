@@ -18,6 +18,7 @@ Libs\GloweyLib\ErrorTag.lua
 Libs\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\GloweyLib\Locale.lua
 Locales\Locales.lua
 Locales\deDE.lua
 Locales\frFR.lua
@@ -29,5 +30,9 @@ Libs\GloweyLib\Host.lua
 Libs\GloweyLib\Hub.lua
 Libs\GloweyLib\Update.lua
 Libs\GloweyLib\Guide.lua
+Libs\GloweyLib\Text.lua
+Libs\GloweyLib\Items.lua
+Libs\GloweyLib\Settings.lua
+Libs\GloweyLib\Handover.lua
 FishingGuide.lua
 Core.lua
