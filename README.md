@@ -4,7 +4,7 @@ A plugin for Daylight UI on WoW: Forever that sets you up for fishing with one c
 
 ## Requirements
 
-- Nothing. Daylight UI is optional: without it Host.lua stands in for it, and the settings are in /glowey.
+- Nothing. Daylight UI is optional: without it Host.lua (GloweyLib) stands in for it, and the settings are in /glowey.
 
 ## Installing
 
@@ -42,3 +42,7 @@ What's new in each version is in [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 Copyright (c) 2026 Glowey. All rights reserved. Free to download and play with; see [LICENSE](LICENSE). The bundled libraries keep their own licenses (Libs/THIRD_PARTY_NOTICES.txt).
+
+## Development
+
+The shared code (Host.lua, Hub.lua, Update.lua, ErrorTag.lua, Guide.lua) is GloweyLib, in its own repository (`E:\daylight\GloweyLib`). The packager puts it in the zip at `Libs/GloweyLib` (`.pkgmeta` externals, a pinned tag); for local work `Libs\GloweyLib` is a junction to that folder (`New-Item -ItemType Junction -Path Libs\GloweyLib -Target E:\daylight\GloweyLib`). Edit it there, never here, and follow its MINOR rule (its README).

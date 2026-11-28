@@ -6,6 +6,7 @@
 ## Author: Glowey
 ## X-License: All Rights Reserved
 ## X-Curse-Project-ID: 1799572
+## X-Glowey-Prefix: DaylightFish
 ## Version: @project-version@
 ## OptionalDeps: DaylightUI, TomTom
 ## SavedVariables: DaylightFishingDB, DaylightFishingSettings
@@ -13,7 +14,7 @@
 # Glowey's Plugins window as it loads.)
 ## LoadSavedVariablesFirst: 1
 
-ErrorTag.lua
+Libs\GloweyLib\ErrorTag.lua
 Libs\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
@@ -24,9 +25,9 @@ Locales\esES.lua
 Locales\ruRU.lua
 Locales\koKR.lua
 Locales\zhCN.lua
-Host.lua
-Hub.lua
-Update.lua
-Guide.lua
+Libs\GloweyLib\Host.lua
+Libs\GloweyLib\Hub.lua
+Libs\GloweyLib\Update.lua
+Libs\GloweyLib\Guide.lua
 FishingGuide.lua
 Core.lua
