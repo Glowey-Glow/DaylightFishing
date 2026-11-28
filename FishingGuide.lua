@@ -104,7 +104,13 @@ Guide.AddTour("fishing", {
 	  end,
 	  -- (Trying it only with Fishing Mode on: the pole in hand and the key bound.)
 	  through = Active,
-	  done = function() return Active() and UnitChannelInfo and UnitChannelInfo("player") ~= nil end,
+	  -- (A channel's name can come back secret in a fight: a secret is a name all the same.)
+	  done = function()
+		if not (Active() and UnitChannelInfo) then return false end
+		local name = UnitChannelInfo("player")
+		if issecretvalue and issecretvalue(name) then return true end
+		return name ~= nil
+	  end,
 	  part = function() local _, _, cast = Parts() return cast end },
 	{ title = L["Skill and Catch"],
 	  text = L["The bar on top shows your fishing skill: click it to see where to train next. Your catch this session is counted at the bottom: click it for the list."],
