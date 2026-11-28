@@ -157,10 +157,6 @@ L["Your catch goes straight into your bags. Set back when Fishing Mode ends."] =
 
 -- 2026-11-15 additions
 L["Glowey's Fishing"] = "Glowey's Fishing"
-L["Glowey's Fishing Handles Fights"] = "由Glowey's Fishing处理战斗"
-L["Fights While Fishing"] = "钓鱼时的战斗"
-L["Mastercraft"] = "Mastercraft"
-L["Mastercraft puts your fishing pole back on after every fight, and Glowey's Fishing ends Fishing Mode in a fight. Which one handles fights while you fish?\n\nGlowey's Fishing turns off Mastercraft's \"After the fight: your fishing gear back on\". You can change this any time: Fishing > Fights While Fishing."] = "Mastercraft会在每次战斗后重新装备鱼竿，而Glowey's Fishing会在战斗中结束钓鱼模式。钓鱼时的战斗由谁处理？\n\nGlowey's Fishing会关闭Mastercraft的“After the fight: your fishing gear back on”。可随时更改：钓鱼 > 钓鱼时的战斗。"
 L["No fishing key: click the cast button to fish."] = "无钓鱼按键：点击抛竿按钮钓鱼。"
 L["no key (click the cast button)"] = "无（点击抛竿按钮）"
 L["Now: %s"] = "当前：%s"
@@ -172,7 +168,6 @@ L["Shift, Alt and Ctrl can't be the fishing key on their own."] = "Shift、Alt�
 L["The fishing key can be set out of a fight."] = "钓鱼按键只能在非战斗状态下设置。"
 L["The fishing key couldn't be saved."] = "无法保存钓鱼按键。"
 L["The fishing key is now %s."] = "钓鱼按键现在是%s。"
-L["With Mastercraft loaded: on, its \"After the fight: your fishing gear back on\" is off, so your pole stays off after a fight. Off gives Mastercraft its own setting back."] = "加载Mastercraft时：开启后，其“After the fight: your fishing gear back on”会关闭，战斗后不再装回鱼竿。关闭则把该设置交还给Mastercraft。"
 
 -- 2026-11-16 additions
 L["A newer version is out (%s): update through CurseForge or WowUp."] = "新版本已发布（%s）：请通过CurseForge或WowUp更新。"
@@ -196,8 +191,6 @@ L["Fights: a fight ends Fishing Mode and puts your weapons back on."] = "战斗�
 L["Fishing Mode puts your pole on, sets the sound for fishing and gives you one key to cast and hook. Turn it on from the Glowey's Fishing data text or /fish."] = "钓鱼模式会装上鱼竿、把声音调成适合钓鱼，并给你一个用于抛竿和收鱼的按键。可从Glowey's Fishing数据文字或 /fish 开启。"
 L["Gives back what this plugin took over, as it was before."] = "将此扩展接管的内容恢复原样。"
 L["Help"] = "帮助"
-L["Mastercraft handles fights again: its \"After the fight: your fishing gear back on\" comes back as it was."] = "战斗重新由Mastercraft处理：其“After the fight: your fishing gear back on”恢复原样。"
-L["Mastercraft's \"After the fight: your fishing gear back on\" is switched off, so your pole stays off after a fight."] = "Mastercraft的“After the fight: your fishing gear back on”会关闭，战斗后不再装回鱼竿。"
 L["Next"] = "下一步"
 L["Okay"] = "确定"
 L["One Key"] = "一个按键"
@@ -205,8 +198,6 @@ L["One key, while you fish: it casts, then hooks the fish. Pick it with Set Fish
 L["Plugins > Fishing"] = "扩展 > 钓鱼"
 L["Retake Tour"] = "重新导览"
 L["Revert"] = "还原"
-L["Revert to Mastercraft"] = "还原为Mastercraft"
-L["Revert to Mastercraft in the options gives Mastercraft its fight setting back."] = "选项中的“还原为Mastercraft”会把战斗设置交还给Mastercraft。"
 L["Settings"] = "设置"
 L["Show"] = "显示"
 L["Shows the tour again from its first step."] = "从第一步起重新显示导览。"
@@ -230,11 +221,6 @@ L["What's New in %s"] = "%s更新内容"
 L["Your key, the sound and a Fishing Mode macro are in Daylight UI's options: %s. %s there shows this tour again."] = "按键、声音和钓鱼模式宏都在Daylight UI的选项中：%s。那里的%s可再次显示本导览。"
 L["Your weapons, while Fishing Mode is on: your best fishing pole goes on, and your weapons come back when it ends."] = "钓鱼模式期间的武器：装上你最好的鱼竿，结束时换回武器。"
 L["While Fishing Mode is on, %s casts. When the bobber splashes, press it again to hook the fish."] = "钓鱼模式开启时，%s用来抛竿。鱼漂溅起水花时再按一次即可收竿。"
-
--- Mastercraft's interface hiding (1.6.13)
-L["With Mastercraft loaded, its \"Hide the game's interface\" stays on Never while this is on; turning this off gives it back."] = "加载了 Mastercraft 时，开启此项期间它的“Hide the game's interface”保持为 Never；关闭此项后恢复原样。"
-L["So does its \"Hide the game's interface\"."] = "它的“Hide the game's interface”也一样。"
-L["With Mastercraft installed, its \"Hide the game's interface\" stays on Never while Fade the UI While Fishing is on, so the UI can't stay faded."] = "安装了 Mastercraft 时，开启淡化界面期间它的“Hide the game's interface”保持为 Never，界面不会一直处于淡化状态。"
 
 -- 1.6.14: first-start key pick
 L["Pick the key that casts and hooks while Fishing Mode is on. You can change it any time with Set Fishing Key in the options."] = "选择钓鱼模式下用于抛竿和收竿的按键。随时可以在选项中用“设置钓鱼按键”更改。"

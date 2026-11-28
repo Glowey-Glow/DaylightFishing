@@ -25,7 +25,7 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 - **A catch counter** for the session (hover it for the totals, click it for the list).
 - **Fishing skill:** the bar at the top of the menu shows your skill against your rank's cap. Click it to see where to learn your next rank, and click a place for a waypoint.
 
-**Pulled into a fight?** Fishing Mode ends ("Combat Detected, Exiting Fishing Mode") and stays off. Your main hand and off hand (a one-hand and shield too) go back on at once, and your weapons always come back however Fishing Mode ends. **First start:** you pick your fishing key before the welcome (with Forever Fishing loaded, it tells you which key that one uses). With Mastercraft installed, Glowey's Fishing handles fights by default (asked once), and Mastercraft's "Hide the game's interface" waits while our UI fade is on, so the UI never stays faded.
+**Pulled into a fight?** Fishing Mode ends ("Combat Detected, Exiting Fishing Mode") and stays off. Your main hand and off hand (a one-hand and shield too) go back on at once, and your weapons always come back however Fishing Mode ends. **First start:** you pick your fishing key before the welcome (with Forever Fishing loaded, it tells you which key that one uses).
 
 Everything goes back as it was when Fishing Mode ends.
 

@@ -33,6 +33,6 @@ Libs\GloweyLib\Guide.lua
 Libs\GloweyLib\Text.lua
 Libs\GloweyLib\Items.lua
 Libs\GloweyLib\Settings.lua
-Libs\GloweyLib\Handover.lua
+Libs\GloweyLib\Notices.lua
 FishingGuide.lua
 Core.lua

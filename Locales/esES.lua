@@ -157,10 +157,6 @@ L["Your catch goes straight into your bags. Set back when Fishing Mode ends."] =
 
 -- 2026-11-15 additions
 L["Glowey's Fishing"] = "Glowey's Fishing"
-L["Glowey's Fishing Handles Fights"] = "Glowey's Fishing gestiona los combates"
-L["Fights While Fishing"] = "Combates mientras pescas"
-L["Mastercraft"] = "Mastercraft"
-L["Mastercraft puts your fishing pole back on after every fight, and Glowey's Fishing ends Fishing Mode in a fight. Which one handles fights while you fish?\n\nGlowey's Fishing turns off Mastercraft's \"After the fight: your fishing gear back on\". You can change this any time: Fishing > Fights While Fishing."] = "Mastercraft vuelve a equiparte la caña tras cada combate, y Glowey's Fishing termina el modo pesca en combate. ¿Cuál gestiona los combates mientras pescas?\n\nGlowey's Fishing desactiva «Tras el combate: de nuevo el equipo de pesca» de Mastercraft. Puedes cambiarlo cuando quieras: Pesca > Combates mientras pescas."
 L["No fishing key: click the cast button to fish."] = "Sin tecla de pesca: haz clic en el botón de lanzar para pescar."
 L["no key (click the cast button)"] = "ninguna (clic en el botón de lanzar)"
 L["Now: %s"] = "Ahora: %s"
@@ -172,7 +168,6 @@ L["Shift, Alt and Ctrl can't be the fishing key on their own."] = "Mayús, Alt y
 L["The fishing key can be set out of a fight."] = "La tecla de pesca se elige fuera de combate."
 L["The fishing key couldn't be saved."] = "No se pudo guardar la tecla de pesca."
 L["The fishing key is now %s."] = "La tecla de pesca ahora es %s."
-L["With Mastercraft loaded: on, its \"After the fight: your fishing gear back on\" is off, so your pole stays off after a fight. Off gives Mastercraft its own setting back."] = "Con Mastercraft cargado: activado, su «Tras el combate: de nuevo el equipo de pesca» se desactiva y la caña no vuelve tras un combate. Desactivado devuelve a Mastercraft su ajuste."
 
 -- 2026-11-16 additions
 L["A newer version is out (%s): update through CurseForge or WowUp."] = "Hay una versión más nueva (%s): actualiza con CurseForge o WowUp."
@@ -196,8 +191,6 @@ L["Fights: a fight ends Fishing Mode and puts your weapons back on."] = "Combate
 L["Fishing Mode puts your pole on, sets the sound for fishing and gives you one key to cast and hook. Turn it on from the Glowey's Fishing data text or /fish."] = "El modo pesca te equipa la caña, ajusta el sonido para pescar y te da una sola tecla para lanzar y recoger. Actívalo desde el texto de datos de Glowey's Fishing o con /fish."
 L["Gives back what this plugin took over, as it was before."] = "Devuelve lo que este complemento asumió, tal como estaba antes."
 L["Help"] = "Ayuda"
-L["Mastercraft handles fights again: its \"After the fight: your fishing gear back on\" comes back as it was."] = "Mastercraft vuelve a gestionar los combates: su «Tras el combate: de nuevo el equipo de pesca» vuelve a estar como antes."
-L["Mastercraft's \"After the fight: your fishing gear back on\" is switched off, so your pole stays off after a fight."] = "El «Tras el combate: de nuevo el equipo de pesca» de Mastercraft se desactiva, y la caña no vuelve tras un combate."
 L["Next"] = "Siguiente"
 L["Okay"] = "OK"
 L["One Key"] = "Una tecla"
@@ -205,8 +198,6 @@ L["One key, while you fish: it casts, then hooks the fish. Pick it with Set Fish
 L["Plugins > Fishing"] = "Complementos > Pesca"
 L["Retake Tour"] = "Repetir recorrido"
 L["Revert"] = "Revertir"
-L["Revert to Mastercraft"] = "Volver a Mastercraft"
-L["Revert to Mastercraft in the options gives Mastercraft its fight setting back."] = "Volver a Mastercraft, en las opciones, devuelve a Mastercraft su ajuste de combate."
 L["Settings"] = "Ajustes"
 L["Show"] = "Mostrar"
 L["Shows the tour again from its first step."] = "Muestra el recorrido otra vez desde el primer paso."
@@ -230,11 +221,6 @@ L["What's New in %s"] = "Novedades de %s"
 L["Your key, the sound and a Fishing Mode macro are in Daylight UI's options: %s. %s there shows this tour again."] = "Tu tecla, el sonido y una macro de modo pesca están en las opciones de Daylight UI: %s. %s, allí, vuelve a mostrar este recorrido."
 L["Your weapons, while Fishing Mode is on: your best fishing pole goes on, and your weapons come back when it ends."] = "Tus armas, en modo pesca: se equipa tu mejor caña de pescar, y tus armas vuelven al terminar."
 L["While Fishing Mode is on, %s casts. When the bobber splashes, press it again to hook the fish."] = "Con el modo pesca activo, %s lanza el sedal. Cuando el corcho salpique, púlsala otra vez para enganchar el pez."
-
--- Mastercraft's interface hiding (1.6.13)
-L["With Mastercraft loaded, its \"Hide the game's interface\" stays on Never while this is on; turning this off gives it back."] = "Con Mastercraft cargado, su «Hide the game's interface» se queda en Never mientras esto esté activado; al desactivarlo, vuelve a como estaba."
-L["So does its \"Hide the game's interface\"."] = "Igual que su «Hide the game's interface»."
-L["With Mastercraft installed, its \"Hide the game's interface\" stays on Never while Fade the UI While Fishing is on, so the UI can't stay faded."] = "Con Mastercraft instalado, su «Hide the game's interface» se queda en Never mientras atenuar la interfaz esté activado, para que la interfaz no se quede atenuada."
 
 -- 1.6.14: first-start key pick
 L["Pick the key that casts and hooks while Fishing Mode is on. You can change it any time with Set Fishing Key in the options."] = "Elige la tecla que lanza y engancha mientras el modo pesca está activo. Puedes cambiarla cuando quieras con Elegir tecla de pesca en las opciones."

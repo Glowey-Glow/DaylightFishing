@@ -1,12 +1,11 @@
 -- Glowey's Fishing's welcome, what's new and tour (the engine: Guide.lua). Loaded before Core.lua,
 -- so its options can show the Help card; everything of Core.lua's is looked up when it's needed,
 -- through the DaylightFishing table.
--- luacheck: read globals C_AddOns UnitChannelInfo
-local ADDON, ns = ...
+-- luacheck: read globals UnitChannelInfo
+local _, ns = ...
 local Guide = ns.Guide
 if not Guide then return end
 local L = ns.L
-local DUI = ns.DUI or _G.DaylightUI   -- (ns.DUI: Host.lua; the global only in the offline tests)
 local Pop = Guide.Pop
 
 local function Fishing() return _G.DaylightFishing end
@@ -15,9 +14,6 @@ local function Parts()
 	local F = Fishing()
 	if not (F and F.TourParts) then return nil, {}, nil, nil end
 	return F.TourParts()
-end
-local function MastercraftLoaded()
-	return C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Mastercraft") or false
 end
 
 -- What changed, newest first: shown once after an update ("What's new" in the options shows them again).
@@ -37,14 +33,10 @@ local NEWS = {
 	{ version = "1.6.14", lines = {
 		L["On the first start you pick your fishing key, before the welcome."],
 	} },
-	{ version = "1.6.13", lines = {
-		L["With Mastercraft installed, its \"Hide the game's interface\" stays on Never while Fade the UI While Fishing is on, so the UI can't stay faded."],
-	} },
 	{ version = "1.6.12", lines = {
 		L["A short tour of Fishing Mode, the first time it turns on. Retake Tour in the options shows it again."],
 		L["A note like this one after each update, with what changed."],
 		L["Tells you when a newer version is out (once a session; switch it off under Updates)."],
-		L["Revert to Mastercraft in the options gives Mastercraft its fight setting back."],
 	} },
 	{ version = "1.6.11", lines = {
 		L["A fight puts your one-hand weapon and your shield back on together, right as it starts."],
@@ -66,30 +58,17 @@ ns.GuideSpec = {
 	end,
 	intro = L["Fishing Mode puts your pole on, sets the sound for fishing and gives you one key to cast and hook. Turn it on from the Glowey's Fishing data text or /fish."],
 	takes = function()
-		local list = {
+		return {
 			L["Your weapons, while Fishing Mode is on: your best fishing pole goes on, and your weapons come back when it ends."],
 			L["Sound, soft interact and auto loot, while Fishing Mode is on: set back as they were when it ends."],
 			L["One key, while you fish: it casts, then hooks the fish. Pick it with Set Fishing Key."],
 			L["Fights: a fight ends Fishing Mode and puts your weapons back on."],
 		}
-		local ok, ours = pcall(ns.API.GetSetting, ADDON, "mastercraftFights")
-		if MastercraftLoaded() and not (ok and ours == false) then
-			list[#list + 1] = L["Mastercraft's \"After the fight: your fishing gear back on\" is switched off, so your pole stays off after a fight."]
-		end
-		return list
 	end,
 	tour = "fishing",
 	news = NEWS,
 	-- (2026-11-16: everyone gets the welcome and the tour once more with this release.)
 	reset = "2026-11-16",
-	revert = {
-		label = L["Fights While Fishing"],
-		text = L["Revert to Mastercraft"],
-		desc = L["Mastercraft handles fights again: its \"After the fight: your fishing gear back on\" comes back as it was."]
-			.. " " .. L["So does its \"Hide the game's interface\"."],
-		available = MastercraftLoaded,
-		fn = function() pcall(DUI.Set, DUI, ADDON, "mastercraftFights", false) end,
-	},
 }
 Guide.Setup(ns.GuideSpec)
 

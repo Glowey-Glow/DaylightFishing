@@ -157,10 +157,6 @@ L["Your catch goes straight into your bags. Set back when Fishing Mode ends."] =
 
 -- 2026-11-15 additions
 L["Glowey's Fishing"] = "Glowey's Fishing"
-L["Glowey's Fishing Handles Fights"] = "전투는 Glowey's Fishing이 처리"
-L["Fights While Fishing"] = "낚시 중 전투"
-L["Mastercraft"] = "Mastercraft"
-L["Mastercraft puts your fishing pole back on after every fight, and Glowey's Fishing ends Fishing Mode in a fight. Which one handles fights while you fish?\n\nGlowey's Fishing turns off Mastercraft's \"After the fight: your fishing gear back on\". You can change this any time: Fishing > Fights While Fishing."] = "Mastercraft는 전투가 끝날 때마다 낚싯대를 다시 장착하고, Glowey's Fishing은 전투가 시작되면 낚시 모드를 끝냅니다. 낚시 중 전투는 어느 쪽이 처리할까요?\n\nGlowey's Fishing은 Mastercraft의 \"전투 후: 다시 낚시 장비\"를 끕니다. 언제든 바꿀 수 있습니다: 낚시 > 낚시 중 전투."
 L["No fishing key: click the cast button to fish."] = "낚시 키 없음: 던지기 버튼을 클릭해 낚시하세요."
 L["no key (click the cast button)"] = "없음 (던지기 버튼 클릭)"
 L["Now: %s"] = "현재: %s"
@@ -172,7 +168,6 @@ L["Shift, Alt and Ctrl can't be the fishing key on their own."] = "Shift, Alt, C
 L["The fishing key can be set out of a fight."] = "낚시 키는 전투 중이 아닐 때 설정할 수 있습니다."
 L["The fishing key couldn't be saved."] = "낚시 키를 저장하지 못했습니다."
 L["The fishing key is now %s."] = "이제 낚시 키는 %s입니다."
-L["With Mastercraft loaded: on, its \"After the fight: your fishing gear back on\" is off, so your pole stays off after a fight. Off gives Mastercraft its own setting back."] = "Mastercraft가 있을 때: 켜면 그 애드온의 \"전투 후: 다시 낚시 장비\"가 꺼져 전투 후 낚싯대를 다시 들지 않습니다. 끄면 Mastercraft 설정이 원래대로 돌아갑니다."
 
 -- 2026-11-16 additions
 L["A newer version is out (%s): update through CurseForge or WowUp."] = "새 버전이 나왔습니다(%s). CurseForge 또는 WowUp으로 업데이트하세요."
@@ -196,8 +191,6 @@ L["Fights: a fight ends Fishing Mode and puts your weapons back on."] = "전투:
 L["Fishing Mode puts your pole on, sets the sound for fishing and gives you one key to cast and hook. Turn it on from the Glowey's Fishing data text or /fish."] = "낚시 모드는 낚싯대를 들고, 소리를 낚시에 맞추고, 던지기와 낚아채기를 키 하나로 하게 해 줍니다. Glowey's Fishing 데이터 텍스트나 /fish로 켜세요."
 L["Gives back what this plugin took over, as it was before."] = "이 플러그인이 가져간 기능을 이전 상태로 돌려줍니다."
 L["Help"] = "도움말"
-L["Mastercraft handles fights again: its \"After the fight: your fishing gear back on\" comes back as it was."] = "전투는 다시 Mastercraft가 처리합니다: 그 애드온의 \"전투 후: 다시 낚시 장비\"가 원래대로 돌아갑니다."
-L["Mastercraft's \"After the fight: your fishing gear back on\" is switched off, so your pole stays off after a fight."] = "Mastercraft의 \"전투 후: 다시 낚시 장비\"를 꺼서 전투 후 낚싯대를 다시 들지 않습니다."
 L["Next"] = "다음"
 L["Okay"] = "확인"
 L["One Key"] = "키 하나"
@@ -205,8 +198,6 @@ L["One key, while you fish: it casts, then hooks the fish. Pick it with Set Fish
 L["Plugins > Fishing"] = "플러그인 > 낚시"
 L["Retake Tour"] = "다시 둘러보기"
 L["Revert"] = "되돌리기"
-L["Revert to Mastercraft"] = "Mastercraft로 되돌리기"
-L["Revert to Mastercraft in the options gives Mastercraft its fight setting back."] = "옵션의 Mastercraft로 되돌리기로 Mastercraft의 전투 설정을 돌려줍니다."
 L["Settings"] = "설정"
 L["Show"] = "보기"
 L["Shows the tour again from its first step."] = "둘러보기를 첫 단계부터 다시 보여 줍니다."
@@ -230,11 +221,6 @@ L["What's New in %s"] = "%s 새 소식"
 L["Your key, the sound and a Fishing Mode macro are in Daylight UI's options: %s. %s there shows this tour again."] = "키, 소리, 낚시 모드 매크로는 Daylight UI 옵션에 있습니다: %s. 그곳의 %s 버튼으로 이 둘러보기를 다시 볼 수 있습니다."
 L["Your weapons, while Fishing Mode is on: your best fishing pole goes on, and your weapons come back when it ends."] = "낚시 모드 동안 무기: 가장 좋은 낚싯대를 들고, 끝나면 무기가 돌아옵니다."
 L["While Fishing Mode is on, %s casts. When the bobber splashes, press it again to hook the fish."] = "낚시 모드가 켜져 있으면 %s 키로 낚싯줄을 던집니다. 찌가 첨벙거리면 다시 눌러 물고기를 낚아채세요."
-
--- Mastercraft's interface hiding (1.6.13)
-L["With Mastercraft loaded, its \"Hide the game's interface\" stays on Never while this is on; turning this off gives it back."] = "Mastercraft가 켜져 있으면, 이 설정이 켜져 있는 동안 Mastercraft의 \"Hide the game's interface\"는 Never로 유지됩니다. 이 설정을 끄면 원래대로 돌아갑니다."
-L["So does its \"Hide the game's interface\"."] = "Mastercraft의 \"Hide the game's interface\"도 마찬가지입니다."
-L["With Mastercraft installed, its \"Hide the game's interface\" stays on Never while Fade the UI While Fishing is on, so the UI can't stay faded."] = "Mastercraft가 설치되어 있으면, UI 흐리게 하기가 켜져 있는 동안 Mastercraft의 \"Hide the game's interface\"가 Never로 유지되어 UI가 흐린 채로 남지 않습니다."
 
 -- 1.6.14: first-start key pick
 L["Pick the key that casts and hooks while Fishing Mode is on. You can change it any time with Set Fishing Key in the options."] = "낚시 모드에서 던지고 낚아챌 키를 고르세요. 설정의 낚시 키 설정에서 언제든지 바꿀 수 있습니다."

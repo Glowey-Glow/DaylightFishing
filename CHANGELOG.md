@@ -2,7 +2,7 @@
 
 ## 1.10.2
 - The Glowey's plugins settings window (without Daylight UI): its scroll bar can be dragged, or its track clicked; the mouse wheel still scrolls it.
-- With Mastercraft installed, the one-time "who handles fights while you fish?" question now shows on the guide's card (the plugin's look, works with a controller, never over the welcome or What's New) instead of the game's popup. In a fight it waits and asks a little later.
+- Mastercraft is no longer supported (it was deemed predatory); if it's installed you'll be told once per login to remove it.
 
 ## 1.10.1
 - Translations: every text is now in all six languages (German, Spanish, French, Korean, Russian and Chinese), the Glowey's plugins window included.

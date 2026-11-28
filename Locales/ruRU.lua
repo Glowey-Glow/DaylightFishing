@@ -160,10 +160,6 @@ L["Your catch goes straight into your bags. Set back when Fishing Mode ends."] =
 
 -- 2026-11-15 additions
 L["Glowey's Fishing"] = "Glowey's Fishing"
-L["Glowey's Fishing Handles Fights"] = "Бои ведёт Glowey's Fishing"
-L["Fights While Fishing"] = "Бои во время рыбалки"
-L["Mastercraft"] = "Mastercraft"
-L["Mastercraft puts your fishing pole back on after every fight, and Glowey's Fishing ends Fishing Mode in a fight. Which one handles fights while you fish?\n\nGlowey's Fishing turns off Mastercraft's \"After the fight: your fishing gear back on\". You can change this any time: Fishing > Fights While Fishing."] = "Mastercraft снова надевает удочку после каждого боя, а Glowey's Fishing завершает режим рыбалки в бою. Кто будет отвечать за бои во время рыбалки?\n\nGlowey's Fishing отключит в Mastercraft «После боя: снова рыболовное снаряжение». Это можно изменить в любой момент: Рыбалка > Бои во время рыбалки."
 L["No fishing key: click the cast button to fish."] = "Клавиши рыбалки нет: для заброса нажмите кнопку заброса."
 L["no key (click the cast button)"] = "нет (щелчок по кнопке заброса)"
 L["Now: %s"] = "Сейчас: %s"
@@ -175,7 +171,6 @@ L["Shift, Alt and Ctrl can't be the fishing key on their own."] = "Shift, Alt и
 L["The fishing key can be set out of a fight."] = "Клавишу рыбалки можно назначить вне боя."
 L["The fishing key couldn't be saved."] = "Не удалось сохранить клавишу рыбалки."
 L["The fishing key is now %s."] = "Клавиша рыбалки теперь: %s."
-L["With Mastercraft loaded: on, its \"After the fight: your fishing gear back on\" is off, so your pole stays off after a fight. Off gives Mastercraft its own setting back."] = "С загруженным Mastercraft: вкл. — его «После боя: снова рыболовное снаряжение» выключено, и удочка после боя не надевается. Выкл. возвращает Mastercraft его настройку."
 
 -- 2026-11-16 additions
 L["A newer version is out (%s): update through CurseForge or WowUp."] = "Вышла новая версия (%s): обновите через CurseForge или WowUp."
@@ -199,8 +194,6 @@ L["Fights: a fight ends Fishing Mode and puts your weapons back on."] = "Бои:
 L["Fishing Mode puts your pole on, sets the sound for fishing and gives you one key to cast and hook. Turn it on from the Glowey's Fishing data text or /fish."] = "Режим рыбалки надевает удочку, настраивает звук для рыбалки и даёт одну клавишу для заброса и подсечки. Включается через текст данных Glowey's Fishing или /fish."
 L["Gives back what this plugin took over, as it was before."] = "Возвращает то, что взял на себя этот плагин, как было раньше."
 L["Help"] = "Справка"
-L["Mastercraft handles fights again: its \"After the fight: your fishing gear back on\" comes back as it was."] = "Бои снова ведёт Mastercraft: его «После боя: снова рыболовное снаряжение» возвращается как было."
-L["Mastercraft's \"After the fight: your fishing gear back on\" is switched off, so your pole stays off after a fight."] = "«После боя: снова рыболовное снаряжение» в Mastercraft выключается, и удочка после боя не надевается."
 L["Next"] = "Далее"
 L["Okay"] = "ОК"
 L["One Key"] = "Одна клавиша"
@@ -208,8 +201,6 @@ L["One key, while you fish: it casts, then hooks the fish. Pick it with Set Fish
 L["Plugins > Fishing"] = "Плагины > Рыбалка"
 L["Retake Tour"] = "Повторить тур"
 L["Revert"] = "Вернуть"
-L["Revert to Mastercraft"] = "Вернуть Mastercraft"
-L["Revert to Mastercraft in the options gives Mastercraft its fight setting back."] = "Кнопка «Вернуть Mastercraft» в настройках возвращает Mastercraft его настройку боя."
 L["Settings"] = "Настройки"
 L["Show"] = "Показать"
 L["Shows the tour again from its first step."] = "Показывает тур заново с первого шага."
@@ -233,11 +224,6 @@ L["What's New in %s"] = "Что нового в %s"
 L["Your key, the sound and a Fishing Mode macro are in Daylight UI's options: %s. %s there shows this tour again."] = "Клавиша, звук и макрос режима рыбалки — в настройках Daylight UI: %s. Там же %s покажет этот тур снова."
 L["Your weapons, while Fishing Mode is on: your best fishing pole goes on, and your weapons come back when it ends."] = "Оружие в режиме рыбалки: надевается лучшая удочка, а оружие возвращается, когда режим заканчивается."
 L["While Fishing Mode is on, %s casts. When the bobber splashes, press it again to hook the fish."] = "В режиме рыбалки %s забрасывает удочку. Когда поплавок плеснёт, нажмите её снова, чтобы подсечь рыбу."
-
--- Mastercraft's interface hiding (1.6.13)
-L["With Mastercraft loaded, its \"Hide the game's interface\" stays on Never while this is on; turning this off gives it back."] = "Если загружен Mastercraft, его «Hide the game's interface» остается на Never, пока это включено; если выключить это, его настройка вернется."
-L["So does its \"Hide the game's interface\"."] = "Как и его «Hide the game's interface»."
-L["With Mastercraft installed, its \"Hide the game's interface\" stays on Never while Fade the UI While Fishing is on, so the UI can't stay faded."] = "Если установлен Mastercraft, его «Hide the game's interface» остается на Never, пока включено затемнение интерфейса, чтобы интерфейс не оставался затемненным."
 
 -- 1.6.14: first-start key pick
 L["Pick the key that casts and hooks while Fishing Mode is on. You can change it any time with Set Fishing Key in the options."] = "Выберите клавишу, которая забрасывает и подсекает в режиме рыбалки. Ее можно изменить в любой момент кнопкой «Назначить клавишу» в настройках."

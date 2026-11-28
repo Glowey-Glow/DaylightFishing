@@ -50,7 +50,6 @@ local DEFAULTS = {
 	menuScale = 1,
 	duiOpacity = true,
 	opacity = 0.85,
-	mastercraftFights = true,
 	padCatchList = false,
 	padTrainerBox = false,
 }
@@ -2494,92 +2493,6 @@ local function BindWhenReleased(tries)
 end
 
 -- DaylightUI is ready (its settings too): the saved variables, and Fishing Mode carried over.
--- Mastercraft (another author's addon) has its own "After the fight: your fishing gear back on"
--- (on by default): when a fight that came while you held your pole ends, it puts the pole back on.
--- That fights Fishing Mode ending in a fight. As with every such overlap, the DaylightUI side
--- wins by default: "Fights while fishing" (mastercraftFights) on switches that one Mastercraft
--- setting off and records what it was; off gives the recorded value back. Its setting is read live
--- from its saved settings, so the change holds at once. Asked once, the first time both are loaded.
--- The taking and giving back is GloweyLib's Handover.lua (its records in db.handover.took).
-local MC = {}   -- (one table: Core.lua's main chunk is near Lua 5.1's 200 locals)
-
-function MC.Settings()
-	if not (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Mastercraft")) then return nil end
-	local mdb = _G.MastercraftDB
-	return type(mdb) == "table" and type(mdb.settings) == "table" and mdb.settings or nil
-end
-
--- Its "After the fight" (off: false), and its "Hide the game's interface" (fishHideUI, off:
--- "never"): that one and our "Fade the UI while fishing" both set the UI's opacity and put back
--- what they found, so with both on the UI can stay faded. While our fade is on (and we handle the
--- overlaps), its hiding is held at "never", what it was recorded; turning our fade off, or Revert
--- to Mastercraft, gives it back.
-MC.FIGHT, MC.HIDE = "mc.fishAfterFight", "mc.fishHideUI"
-ns.Handover.Define(ADDON, MC.FIGHT, ns.Handover.Field("Mastercraft", "MastercraftDB.settings", "fishAfterFight", false))
-ns.Handover.Define(ADDON, MC.HIDE, ns.Handover.Field("Mastercraft", "MastercraftDB.settings", "fishHideUI", "never"))
-
-function MC.Apply()
-	if not db or not MC.Settings() then return end
-	local ours = Get("mastercraftFights") ~= false
-	if ours then ns.Handover.Take(ADDON, MC.FIGHT) else ns.Handover.Give(ADDON, MC.FIGHT) end
-	if ours and Get("fadeUI") ~= false then ns.Handover.Take(ADDON, MC.HIDE) else ns.Handover.Give(ADDON, MC.HIDE) end
-end
-
--- (Before Handover.lua, what was taken was kept in db.mastercraftWas and db.mastercraftHideWas:
--- moved in once, the old fields then dropped.)
-function MC.Migrate()
-	for old, key in pairs({ mastercraftWas = MC.FIGHT, mastercraftHideWas = MC.HIDE }) do
-		if db[old] ~= nil and (ns.Handover.Adopt(ADDON, key, db[old]) or ns.Handover.Taken(ADDON, key)) then
-			db[old] = nil
-		end
-	end
-end
-
-MC.ASK = L["Mastercraft puts your fishing pole back on after every fight, and Glowey's Fishing ends Fishing Mode in a fight. Which one handles fights while you fish?\n\nGlowey's Fishing turns off Mastercraft's \"After the fight: your fishing gear back on\". You can change this any time: Fishing > Fights While Fishing."]
-
-function MC.Choose(ours)
-	-- (Guarded: a failed save never breaks the question.)
-	pcall(DUI.Set, DUI, ADDON, "mastercraftFights", ours)
-end
-
-function MC.Ask()
-	if not MC.Settings() or db.mastercraftAsked then return end
-	-- (A first launch: the welcome says it instead, and Revert in the options gives it back.)
-	if ns.Guide and not (type(db.guide) == "table" and db.guide.welcomed) then
-		db.mastercraftAsked = true
-		return
-	end
-	-- On the guide's card (Handover.AskOnce: its look and the controller, never over the welcome or
-	-- a tour; asked again a few times later while it can't show), kept in db.mastercraftAsked.
-	local _, why = ns.Handover.AskOnce({
-		owner = ADDON, id = "mastercraft",
-		title = L["Fights While Fishing"], body = MC.ASK,
-		main = { L["Glowey's Fishing"], function() MC.Choose(true) end },
-		other = { L["Mastercraft"], function() MC.Choose(false) end },
-		when = function() return MC.Settings() ~= nil end,
-		asked = function() return db.mastercraftAsked == true end,
-		setAsked = function() db.mastercraftAsked = true end,
-	})
-	if why ~= "no guide" then return end
-	-- (No guide card: the game's popup.)
-	db.mastercraftAsked = true
-	StaticPopupDialogs.DAYLIGHTFISHING_MASTERCRAFT = {
-		text = MC.ASK,
-		button1 = L["Glowey's Fishing"],
-		button2 = L["Mastercraft"],
-		OnAccept = function() MC.Choose(true) end,
-		OnCancel = function(_, _, reason)
-			if reason == "clicked" then MC.Choose(false) end
-		end,
-		timeout = 0, whileDead = true, hideOnEscape = false, preferredIndex = 3,
-	}
-	StaticPopup_Show("DAYLIGHTFISHING_MASTERCRAFT")
-end
-
-me.On("SettingChanged", function(scope, path)
-	if scope == ADDON and (path == "mastercraftFights" or path == "fadeUI") then MC.Apply() end
-end)
-
 local function Login()
 	DaylightFishingDB = DaylightFishingDB or {}
 	db = DaylightFishingDB
@@ -2612,9 +2525,29 @@ local function Login()
 		UpdateBroker()
 	end)
 	UpdateBroker()
-	MC.Migrate()
-	MC.Apply()
-	MC.Ask()
+	-- TEMPORARY CLEANUP (1.10.2), remove in a later version: Mastercraft is no longer supported
+	-- (it was deemed predatory). What Fishing took of its settings ("After the fight: your fishing
+	-- gear back on", "Hide the game's interface") goes back once, exactly (nil: its default), from
+	-- GloweyLib Handover's records (mc.*) or the older db.mastercraftWas / mastercraftHideWas;
+	-- then the records go (without Mastercraft loaded they just go). The notice is GloweyLib's
+	-- Notices.lua.
+	do
+		local mdb = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Mastercraft") and _G.MastercraftDB
+		local ms = type(mdb) == "table" and type(mdb.settings) == "table" and mdb.settings or nil
+		local ho = type(db.handover) == "table" and db.handover or {}
+		local took = type(ho.took) == "table" and ho.took or {}
+		for field, old in pairs({ fishAfterFight = "mastercraftWas", fishHideUI = "mastercraftHideWas" }) do
+			local rec = took["mc." .. field]
+			if ms and type(rec) == "table" then
+				ms[field] = rec.v
+			elseif ms and db[old] ~= nil then
+				ms[field] = db[old]
+			end
+			took["mc." .. field], db[old] = nil, nil
+		end
+		if type(ho.asked) == "table" then ho.asked.mastercraft = nil end
+		db.mastercraftAsked = nil
+	end
 	-- (Before the welcome, which comes 4 seconds after login and waits while the key box is open.)
 	C_Timer.After(2, Fishing.FirstKey)
 	if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("ForeverFishing") then
@@ -3000,10 +2933,6 @@ local pages = {
 			{ type = "toggle", key = "restoreWeapons", label = L["Put My Weapons Back On"],
 			  desc = L["When you turn Fishing Mode off or get into a fight, the weapons you held go back on."] },
 		} },
-		{ label = L["Fights While Fishing"], items = {
-			{ type = "toggle", key = "mastercraftFights", label = L["Glowey's Fishing Handles Fights"],
-			  desc = L["With Mastercraft loaded: on, its \"After the fight: your fishing gear back on\" is off, so your pole stays off after a fight. Off gives Mastercraft its own setting back."] },
-		} },
 		{ label = L["Fishing Menu"], items = {
 			{ type = "toggle", key = "showMenu", label = L["Show the Fishing Menu"],
 			  desc = L["Your baits and the cast button under your character. Move it with /dui unlock."] },
@@ -3027,8 +2956,7 @@ local pages = {
 		} },
 		{ label = L["Quiet Screen"], items = {
 			{ type = "toggle", key = "fadeUI", label = L["Fade the UI While Fishing"],
-			  desc = L["Like Daylight UI's soft AFK screen: the rest of the UI fades away while you stand and fish, and only the fishing menu stays. It comes back while you chat, loot by hand or fight, and when Fishing Mode ends."]
-				.. " " .. L["With Mastercraft loaded, its \"Hide the game's interface\" stays on Never while this is on; turning this off gives it back."] },
+			  desc = L["Like Daylight UI's soft AFK screen: the rest of the UI fades away while you stand and fish, and only the fishing menu stays. It comes back while you chat, loot by hand or fight, and when Fishing Mode ends."] },
 			{ type = "slider", key = "fadeAlpha", label = L["Faded UI Opacity"], min = 0, max = 0.6, step = 0.05, unit = "%",
 			  desc = L["How much of the UI still shows while faded. 0 hides it."],
 			  disabled = function(get) return get("fadeUI") == false end },
@@ -3072,7 +3000,7 @@ local pages = {
 
 -- The "Tell me when a newer version is out" switch (Update.lua), on the first page.
 if ns.UpdateGroup and pages[1] then table.insert(pages[1].groups, ns.UpdateGroup()) end
--- Help: Retake Tour, What's new, Revert to Mastercraft (Guide.lua, FishingGuide.lua).
+-- Help: Retake Tour, What's new (Guide.lua, FishingGuide.lua).
 if ns.Guide and ns.Guide.HelpGroup and pages[1] then table.insert(pages[1].groups, ns.Guide.HelpGroup()) end
 
 pcall(function()
