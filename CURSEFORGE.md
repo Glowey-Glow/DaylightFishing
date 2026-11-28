@@ -6,8 +6,10 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.10.1
-- **Every text in all six languages:** German, Spanish, French, Korean, Russian and Chinese.
+## New in 1.10.2
+- **Mastercraft is no longer supported** (it was deemed predatory). If it's installed you're told once per login to remove it, and what Fishing still kept of its settings is deleted.
+- The Glowey's Plugins settings window (without Daylight UI) has a scroll bar you can drag, or click on its track to jump there.
+- In the AddOns list, Glowey's Fishing now sits under one **Glowey's Addons** heading with the rest of Glowey's addons.
 
 ---
 
