@@ -795,6 +795,15 @@ local function ShowNote(title, body, main, other, onClose)
 	note:Show()
 end
 
+-- The same card for a plugin's own one-time question (Buff Manners' "who reminds you"): title,
+-- body, main = { label, fn }, other = { label, fn } or nil, onClose (its X). False, showing
+-- nothing, while the card or a tour is up already (the welcome, What's New): ask again later.
+function Guide.Note(title, body, main, other, onClose)
+	if S or (note and note:IsShown()) then return false end
+	ShowNote(title, body, main, other, onClose)
+	return true
+end
+
 local BULLET = "|cff%02x%02x%02x•|r  "
 
 local function Bullets(lines)
