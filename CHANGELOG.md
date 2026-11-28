@@ -1,5 +1,8 @@
 # Glowey's Fishing
 
+## 1.10.2
+- The Glowey's plugins settings window (without Daylight UI): its scroll bar can be dragged, or its track clicked; the mouse wheel still scrolls it.
+
 ## 1.10.1
 - Translations: every text is now in all six languages (German, Spanish, French, Korean, Russian and Chinese), the Glowey's plugins window included.
 
