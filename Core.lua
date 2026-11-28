@@ -2525,28 +2525,16 @@ local function Login()
 		UpdateBroker()
 	end)
 	UpdateBroker()
-	-- TEMPORARY CLEANUP (1.10.2), remove in a later version: Mastercraft is no longer supported
-	-- (it was deemed predatory). What Fishing took of its settings ("After the fight: your fishing
-	-- gear back on", "Hide the game's interface") goes back once, exactly (nil: its default), from
-	-- GloweyLib Handover's records (mc.*) or the older db.mastercraftWas / mastercraftHideWas;
-	-- then the records go (without Mastercraft loaded they just go). The notice is GloweyLib's
+	-- Mastercraft is no longer supported (it was deemed predatory): what Fishing kept of the
+	-- settings it took from Mastercraft is deleted, nothing given back. The notice is GloweyLib's
 	-- Notices.lua.
 	do
-		local mdb = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Mastercraft") and _G.MastercraftDB
-		local ms = type(mdb) == "table" and type(mdb.settings) == "table" and mdb.settings or nil
-		local ho = type(db.handover) == "table" and db.handover or {}
-		local took = type(ho.took) == "table" and ho.took or {}
-		for field, old in pairs({ fishAfterFight = "mastercraftWas", fishHideUI = "mastercraftHideWas" }) do
-			local rec = took["mc." .. field]
-			if ms and type(rec) == "table" then
-				ms[field] = rec.v
-			elseif ms and db[old] ~= nil then
-				ms[field] = db[old]
-			end
-			took["mc." .. field], db[old] = nil, nil
+		local ho = type(db.handover) == "table" and db.handover or nil
+		if ho and type(ho.took) == "table" then
+			ho.took["mc.fishAfterFight"], ho.took["mc.fishHideUI"] = nil, nil
 		end
-		if type(ho.asked) == "table" then ho.asked.mastercraft = nil end
-		db.mastercraftAsked = nil
+		if ho and type(ho.asked) == "table" then ho.asked.mastercraft = nil end
+		db.mastercraftWas, db.mastercraftHideWas, db.mastercraftAsked = nil, nil, nil
 	end
 	-- (Before the welcome, which comes 4 seconds after login and waits while the key box is open.)
 	C_Timer.After(2, Fishing.FirstKey)
