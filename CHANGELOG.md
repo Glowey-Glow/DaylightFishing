@@ -1,5 +1,11 @@
 # Glowey's Fishing
 
+## 1.11.0
+- Hide Daylight UI's Fishing Water: while Fishing Mode runs, Daylight UI's own Fishing water switch (Quality of Life) is turned off for the while through its plugin API and put back as Fishing Mode ends (also at logout, or if you flip it yourself meanwhile), instead of the water being made see-through. The splash on a catch goes with it.
+- Needs Daylight UI with API 1.7 or later when Daylight UI is installed; with an older one Fishing stays off with one line in chat. Without Daylight UI nothing changes.
+- Under the hood: Daylight UI's AFK screen is heard through its AfkScreenShown / AfkScreenHidden events, and its chat, bag and bank windows are found by their API names, instead of by hooking or naming its frames. As the AFK screen glides away, the faded UI comes back once it's gone (not left faded until you move).
+- New: Overlaps With Other Addons. At login Glowey's addons look for your other addons that do the same job as one of theirs (for Fishing: Forever Fishing, and whether its fishing key is the same key as yours), that claim the same slash command (/fish, /fishing), or that move or hide the fishing menu or its catch list. One window lists them for every Glowey's addon you have, with "Glowey's Fishing Settings" and Ignore (Forever Fishing has no switch Glowey's Fishing can use, so both keep running: give them different keys). A note says so once at login, only when something new turns up since you last logged in; nothing is changed until you pick, and every pick can be changed back there. Open the window with /glowey overlaps (with Daylight UI also /dui overlaps), the Overlaps Window button on Fishing's options page, or the button on each plugin's row under Glowey's in Daylight UI's options. The fishing menu and catch list are watched from the moment they're first made (they're made when Fishing Mode first starts).
+
 ## 1.10.2
 - No "Interface action failed because of an AddOn" when the catch list or trainer box changes during a fight: what they tell the game's controller cursor waits until the fight is over.
 - The Glowey's plugins settings window (without Daylight UI): its scroll bar can be dragged, or its track clicked; the mouse wheel still scrolls it.

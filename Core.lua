@@ -523,6 +523,8 @@ local function BuildMenu()
 	end
 	menu:HookScript("OnShow", menu.Wake)
 	menu:HookScript("OnHide", function() menu:SetScript("OnUpdate", nil) end)
+	-- (Made after login's looks: GloweyLib Clash.lua is told, so another addon moving it is seen.)
+	if ns.Clash and ns.Clash.HookAll then pcall(ns.Clash.HookAll) end
 end
 
 -- The baits, the cast button and the menu's size. Out of combat (the buttons are secure).
@@ -681,15 +683,17 @@ local function LiftAll()
 	if Get("keepMinimap") ~= false then Lift(Holder(_G.Minimap)) end
 	if Get("keepChat") ~= false then
 		-- DaylightUI's chat draws in its own frames and keeps the game's windows hidden, so
-		-- lifting only the game's would leave the chat you see fading.
-		Lift(_G.DaylightUIChat)
+		-- lifting only the game's would leave the chat you see fading. (Its chat by its API name,
+		-- the holder it sits in; its side strip has no API name.)
+		Lift(Holder(fader.DuiFrame("chat")))
 		Lift(_G.DaylightUIChatSide)
 		for i = 1, #CHAT_NAMES do Lift(Holder(_G[CHAT_NAMES[i]])) end
 		Lift(Holder(_G.GeneralDockManager))
 	end
-	-- Your bags and bank: DaylightUI's windows and the game's, open now or opened later.
-	Lift(_G.DaylightUIBag)
-	Lift(_G.DaylightUIBank)
+	-- Your bags and bank: DaylightUI's windows (by their API names) and the game's, open now or
+	-- opened later.
+	Lift(fader.DuiFrame("bags"))
+	Lift(fader.DuiFrame("bank"))
 	Lift(_G.ContainerFrameCombinedBags)
 	Lift(_G.BankFrame)
 	for i = 1, #BAG_NAMES do Lift(_G[BAG_NAMES[i]]) end
@@ -814,15 +818,12 @@ local function Unfade()
 	MapAway(false)
 end
 
--- Daylight UI's public check (API.IsAfkScreen, DaylightUI/API.lua:868); its frame itself, checked,
--- on one without that call.
+-- Daylight UI's public check (API.IsAfkScreen, 1.7: within the plugin's needs). No AFK screen
+-- without Daylight UI (Host has no such call).
 local function AfkScreen()
-	if type(API.IsAfkScreen) == "function" then
-		local ok, up = pcall(API.IsAfkScreen)
-		if ok then return up == true end
-	end
-	local afk = _G.DaylightUIAfkScreen
-	return type(afk) == "table" and type(afk.IsShown) == "function" and afk:IsShown() == true
+	if type(API.IsAfkScreen) ~= "function" then return false end
+	local ok, up = pcall(API.IsAfkScreen)
+	return ok and up == true
 end
 
 local function WantFade()
@@ -852,21 +853,28 @@ local function WantFade()
 	return true
 end
 
--- DaylightUI's "Fishing water" (its Quality of Life module): the water along the bottom of the
--- screen while a line is in. DaylightUI has no call to change its settings, so while Fishing Mode
--- is on the water's frame is kept see-through instead, and given back as it was when Fishing Mode
--- ends. DaylightUI only shows and hides that frame, never sets its alpha, so the two never fight.
--- Found by its name: if a DaylightUI update renames it, this does nothing.
-local WATER = "DaylightUIFishScene"
-local waterHidden = false
+-- DaylightUI's "Fishing water" (its Quality of Life module's Fishing water switch, QoL > fishScene):
+-- the water along the bottom of the screen while a line is in, a splash on the catch. While
+-- Fishing Mode runs with Hide the Water on, that switch is turned off for the while through Daylight
+-- UI's plugin API (me.Override, 1.7: never saved; API.Off puts the player's own back as Fishing
+-- Mode ends, as do logging out and the player flipping the switch themself, who then wins). The
+-- water reads the switch on each cast and goes at once when it's turned off
+-- (DaylightUI_QoL\Fishing.lua sceneOn, Fish.Refresh). Without Daylight UI or its Quality of Life
+-- module: nothing. waterHold: the handle while held, false when Daylight UI refused it (another
+-- plugin holds the switch: not asked again until Fishing Mode ends), nil while not held.
+local waterHold
 
 local function KeepWater()
-	local scene = _G[WATER]
-	if type(scene) ~= "table" or not scene.SetAlpha then return end
 	local hide = active and Get("hideWater") ~= false
-	if hide ~= waterHidden then
-		waterHidden = hide
-		scene:SetAlpha(hide and 0 or 1)
+	if hide == (waterHold ~= nil) then return end
+	if hide then
+		waterHold = false
+		if ns.standalone or type(me.Override) ~= "function" then return end
+		local ok, h = pcall(me.Override, "QoL", "fishScene", false)
+		if ok and h then waterHold = h end
+	else
+		if waterHold then pcall(API.Off, waterHold) end
+		waterHold = nil
 	end
 end
 
@@ -881,14 +889,26 @@ end
 fader.stillToken = 0
 function fader.Wake()
 	if not active then return end
-	-- DaylightUI's AFK screen (made the first time you go AFK): heard as it shows and goes.
-	local afk = _G.DaylightUIAfkScreen
-	if not fader.afkHooked and type(afk) == "table" and afk.HookScript then
-		fader.afkHooked = true
-		afk:HookScript("OnShow", fader.Wake)
-		afk:HookScript("OnHide", fader.Wake)
-	end
 	fader:Show()
+end
+-- DaylightUI's AFK screen: heard as it shows and goes (its AfkScreenShown / AfkScreenHidden, 1.7).
+-- AfkScreenHidden comes as the screen starts gliding out (QoL Afk.lua Leave: the event, then a
+-- Motion.NORMAL glide, then Hide), so the screen still shows then: fader.afkGoing lets the watcher
+-- run until it's gone (2 s at most), instead of resting while it still shows. (Asked only from API
+-- 1.7: an older Daylight UI says one line for each event it doesn't have, on top of its own line
+-- that Fishing needs a newer one.)
+if not ns.standalone and (tonumber(API.minor) or 0) >= 7 then
+	me.On("AfkScreenShown", function() fader.afkGoing = nil; fader.Wake() end)
+	me.On("AfkScreenHidden", function() fader.afkGoing = GetTime() + 2; fader.Wake() end)
+end
+-- One of Daylight UI's big frames by its API name (API.GetFrame, 1.7), or nil (that part off, or no
+-- Daylight UI: Host has no such call).
+function fader.DuiFrame(name)
+	local get = API.GetFrame
+	if type(get) ~= "function" then return nil end
+	local ok, f = pcall(get, name)
+	if ok and type(f) == "table" and f.GetObjectType then return f end
+	return nil
 end
 -- Once, in a moment (the still time running out). A newer call replaces an older one.
 function fader.WakeIn(wait)
@@ -922,11 +942,13 @@ fader:SetScript("OnUpdate", function(_, elapsed)
 		fader:Hide()
 		return
 	end
-	-- (While the AFK screen is up nothing changes here: rests, woken as it goes.)
+	-- (While the AFK screen is up nothing changes here: rests, woken as it goes. Told it's going, it
+	-- looks each frame until the glide out is over: fader.afkGoing.)
 	if fader.afkHeld and AfkScreen() then
-		fader:Hide()
+		if not (fader.afkGoing and GetTime() < fader.afkGoing) then fader:Hide() end
 		return
 	end
+	fader.afkGoing = nil
 	KeepWater()
 	-- DaylightUI's AFK screen has the UI then, and gives it back whole: nothing of ours stays over it.
 	if AfkScreen() then
@@ -1560,6 +1582,7 @@ local function BuildPanel()
 			if not SubMenus.Back(panel) then panel:Hide() end
 		end)
 	end
+	if ns.Clash and ns.Clash.HookAll then pcall(ns.Clash.HookAll) end
 end
 
 function Fishing.ToggleCatchPanel(show)
@@ -2996,6 +3019,8 @@ local pages = {
 
 -- The "Tell me when a newer version is out" switch (Update.lua), on the first page.
 if ns.UpdateGroup and pages[1] then table.insert(pages[1].groups, ns.UpdateGroup()) end
+-- "Overlaps With Other Addons" (GloweyLib Clash.lua: the window of other addons doing the same jobs), there too.
+if ns.ClashGroup and pages[1] then table.insert(pages[1].groups, ns.ClashGroup()) end
 -- Help: Retake Tour, What's new (Guide.lua, FishingGuide.lua).
 if ns.Guide and ns.Guide.HelpGroup and pages[1] then table.insert(pages[1].groups, ns.Guide.HelpGroup()) end
 
@@ -3006,7 +3031,8 @@ pcall(function()
 		plugin = {
 			title = "Glowey's Fishing",
 			icon = "Interface\\AddOns\\" .. ADDON .. "\\Media\\icon-glyph.png",
-			needs = { 1, 1 },
+			-- API 1.7: API.IsAfkScreen, its AFK screen events, API.GetFrame and me.Override.
+			needs = { 1, 7 },
 			short = L["Fishing"],
 			color = { 0.4, 0.8, 1 },
 			blurb = L["Fishing Mode: your pole, your bait and one key to fish."],

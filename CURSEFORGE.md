@@ -6,11 +6,10 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.10.2
-- **Combat Fixes:** no "Interface action failed" when the catch list or trainer box changes during a fight, and the tour's One Key step no longer stumbles in a fight.
-- The Glowey's Plugins settings window (without Daylight UI) has a scroll bar you can drag, or click on its track to jump there.
-- **Mastercraft is no longer supported:** it was deemed predatory and should be removed. If it's installed, you're told once per login. What Fishing still kept of its settings is deleted.
-- In the AddOns list, Glowey's Fishing now sits under one **Glowey's Addons** heading with the rest of Glowey's addons.
+## New in 1.11.0
+- **Hide the Water:** while Fishing Mode runs, Daylight UI's own Fishing water is switched off for the while and back on when it ends, instead of being made see-through.
+- **AFK Fix:** coming back from the AFK screen in Fishing Mode brings the faded UI back at once.
+- **New: Overlaps With Other Addons:** at login, Glowey's addons look for other addons doing the same job (Forever Fishing, and whether its fishing key is the same as yours), sharing `/fish`, or moving the fishing menu. One window (`/glowey overlaps` or `/dui overlaps`) lists them.
 
 ---
 
