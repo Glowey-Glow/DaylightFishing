@@ -203,7 +203,7 @@ L["Weapon Swap on the menu: the weapons that go back on when Fishing Mode ends."
 L["Stay Faded While Moving (on by default)."] = "이동 중에도 흐리게 유지(기본 켜짐)"
 L["While faded, Polestar target faces, Daylight UI portraits and tooltips of hidden windows stay hidden."] = "흐린 동안 Polestar 대상 얼굴, Daylight UI 초상화, 숨은 창의 툴팁은 숨김 유지"
 L["Controller support: catch list, trainer box, tours and Set Fishing Key."] = "컨트롤러 지원: 획득 목록, 상급자 창, 둘러보기, 낚시 키 설정"
-L["Controller: Catch List Always On and Trainer Box Always On keep them open while fishing, cursor left free."] = "컨트롤러: 획득 목록 항상 열기와 상급자 창 항상 열기로 낚시 중 계속 표시, 커서는 자유"
+L["Controller: Catch List Always On and Trainer Box Always On keep them open while fishing, cursor left free."] = "컨트롤러: 획득 목록 항상 열기와 전문기술 상급자 창 항상 열기로 낚시 중 계속 표시, 커서는 자유"
 
 -- Without Daylight UI (Host.lua)
 -- (Host.lua MINOR 5: the Language row, alert sounds without Daylight UI)
@@ -292,7 +292,7 @@ L["Pole in hand, sound set for fishing. Weapons go back on when it ends."] = "�
 L["Turn it on with the Fishing Mode data text or macro: the pole goes on and this menu shows under the character."] = "낚시 모드 정보 문자나 매크로로 켜기: 낚싯대를 장착하고 캐릭터 아래에 이 메뉴가 표시됩니다."
 L["Turn Fishing Mode off with the X, the data text or /fish."] = "X, 데이터 텍스트, /fish 중 하나로 낚시 모드를 끄세요."
 L["/fish turns Fishing Mode on or off."] = "/fish로 낚시 모드 켜기/끄기"
-L["Bait time left: top right of the menu. %s (Key Bindings > AddOns) does it with one key."] = "미끼 남은 시간: 메뉴 오른쪽 위. %s(단축키 > 애드온)로 키 하나에"
+L["Bait time left: top right of the menu. %s (Key Bindings > AddOns) does it with one key."] = "미끼 남은 시간: 메뉴 오른쪽 위. %s(단축키 설정 > 애드온): 키 하나로 처리"
 L["Click a bait to put it on the pole."] = "미끼를 클릭해 낚싯대에 사용"
 L["Bobber splashes: press the same key to hook."] = "찌가 출렁이면: 같은 키로 낚아채기"
 L["Click this button to cast."] = "이 버튼을 클릭하면 던집니다."
