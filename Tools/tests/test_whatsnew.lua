@@ -1,0 +1,134 @@
+-- The 1.12.0 What's New tour (FishingGuide.lua) on the standalone harness's stand-ins: every step's
+-- when / open / target / close runs without an error, the targets resolve to visible frames, the
+-- when() gates as meant, and the real engine (GloweyLib Guide.lua) walks the tour to its end.
+-- Run by run.py, after the plugin's files have loaded and login has fired. Returns failures, report.
+local fails, report = {}, {}
+local function Check(name, ok, detail)
+	if not ok then fails[#fails + 1] = name .. (detail and (": " .. tostring(detail)) or "") end
+end
+local function Note(line) report[#report + 1] = line end
+
+local ns = NS
+local Guide = ns.Guide
+local F = _G.DaylightFishing
+Check("guide and plugin loaded", Guide and F and ns.GuideSpec)
+if not (Guide and F and ns.GuideSpec) then return fails, report end
+
+local news = ns.GuideSpec.news
+local entry = news[1]
+Check("newest news is 1.12.0", entry and entry.version == "1.12.0", entry and entry.version)
+Check("lines", type(entry.lines) == "table" and #entry.lines >= 5, entry.lines and #entry.lines)
+for i, line in ipairs(entry.lines) do
+	Check("line " .. i .. " is text", type(line) == "string" and #line > 10, line)
+end
+local tour = entry.tour
+local steps = tour and tour.steps
+Check("tour with steps", type(steps) == "table" and #steps == 5, steps and #steps)
+if type(steps) ~= "table" then return fails, report end
+
+local function Val(v) if type(v) == "function" then return v() end return v end
+local function Plain(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+for i, s in ipairs(steps) do
+	local title, text, key = Val(s.title), Val(s.text), Plain(Val(s.key))
+	Check("step " .. i .. " title", type(title) == "string" and title ~= "")
+	Check("step " .. i .. " text", type(text) == "string" and #text > 10)
+	Check("step " .. i .. " key 10-90 letters, ends with a period", #key >= 10 and #key <= 90 and key:sub(-1) == ".", key)
+	Check("step " .. i .. " has a target", type(s.target) == "function")
+end
+
+local function Visible(t)
+	if type(t) ~= "table" then return false end
+	if t.GetObjectType then return t:IsVisible() end
+	if #t == 0 then return false end
+	for _, f in ipairs(t) do if not (f.IsVisible and f:IsVisible()) then return false end end
+	return true
+end
+
+-- One walk of the steps as the engine does it: when, open, a moment, target, close(next).
+local function Walk(label)
+	local got = {}
+	tour.start()
+	RunTimers(0.5)
+	local run = {}
+	for _, s in ipairs(steps) do
+		local okW, yes = true, true
+		if s.when then okW, yes = pcall(s.when) end
+		Check(label .. " when() runs: " .. s.title, okW, yes)
+		if okW and yes then run[#run + 1] = s end
+	end
+	for i, s in ipairs(run) do
+		if s.open then
+			local ok, err = pcall(s.open)
+			Check(label .. " open: " .. s.title, ok, err)
+		end
+		RunTimers(0.5)
+		local ok, t = pcall(s.target)
+		Check(label .. " target runs: " .. s.title, ok, t)
+		got[s.title] = ok and Visible(t) and t or false
+		if s.close then
+			local okC, err = pcall(s.close, run[i + 1])
+			Check(label .. " close: " .. s.title, okC, err)
+		end
+	end
+	tour.finished("done")
+	RunTimers(0.5)
+	local menu = F.TourParts()
+	Check(label .. " menu hidden after the tour", not (menu and menu:IsShown()))
+	local names = {}
+	for _, s in ipairs(steps) do
+		names[#names + 1] = s.title .. "=" .. (got[s.title] == nil and "gated" or got[s.title] and "ok" or "none")
+	end
+	Note(label .. ": " .. table.concat(names, ", "))
+	return got, #run
+end
+
+local L = ns.L
+local standalone = ns.standalone == true
+
+-- 1. No bait in bags, no key bound: Marked Bait is gated off; the first step lights the menu.
+local got, n = Walk("no bait")
+Check("no bait: Marked Bait gated", got[L["Marked Bait"]] == nil and n == 4)
+local menu = F.TourParts()
+Check("no bait: New Key Bindings lights the menu", got[L["New Key Bindings"]] == menu)
+Check("no bait: Chevrons lights the menu", got[L["Chevrons"]] == menu)
+if standalone then
+	Check("options rows: Buttons Show the State", got[L["Buttons Show the State"]] and #got[L["Buttons Show the State"]] == 2)
+	Check("options rows: Fishing Menu Settings", got[L["Fishing Menu Settings"]] and #got[L["Fishing Menu Settings"]] == 2)
+	Check("options closed after the tour", not (_G.GloweyOptions and _G.GloweyOptions:IsShown()))
+end
+
+-- 2. Two baits in bags and Put Best Bait On bound to F: the baits light, the best one is marked.
+FAKE_BAITS[6529] = 3
+FAKE_BAITS[6530] = 1
+FAKE_BINDINGS[F.BAIT_BINDING] = "F"
+got, n = Walk("baits + key")
+Check("baits: every step runs", n == 5)
+local b = got[L["New Key Bindings"]]
+Check("baits: New Key Bindings lights the baits", type(b) == "table" and not b.GetObjectType and #b == 2, b and #b)
+local mark = got[L["Marked Bait"]]
+Check("baits: Marked Bait lights the marked one", type(mark) == "table" and mark.GetObjectType ~= nil and mark.keyText:GetText() == "F")
+if type(b) == "table" and not b.GetObjectType then
+	Check("baits: the marked one is the best (last shown)", mark == b[#b])
+end
+
+-- 3. The real engine: the tour added and run; Next until it ends. Each press is one shown step.
+Guide.AddTour("test_whatsnew", tour)
+local errsBefore = #ERRORS
+local started = Guide.Run("test_whatsnew")
+Check("engine: tour starts", started)
+RunTimers(2)
+local presses = 0
+while Guide.Running() and presses < 10 do
+	presses = presses + 1
+	Guide.Next()
+	RunTimers(2)
+end
+Check("engine: tour ends", not Guide.Running())
+Check("engine: no errors", #ERRORS == errsBefore, ERRORS[#ERRORS])
+Note("engine: " .. presses .. " cards shown")
+if standalone then Check("engine: all 5 cards shown (standalone)", presses == 5, presses) end
+Check("engine: menu hidden after", not (F.TourParts() and F.TourParts():IsShown()))
+
+FAKE_BAITS[6529], FAKE_BAITS[6530] = nil, nil
+FAKE_BINDINGS[F.BAIT_BINDING] = nil
+return fails, report

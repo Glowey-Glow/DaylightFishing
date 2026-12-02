@@ -16,8 +16,112 @@ local function Parts()
 	return F.TourParts()
 end
 
+-- What's New tour helpers (Guide.lua MINOR 4): the baits shown on the menu (else the menu), the
+-- bait the Put Best Bait On key marks (Core.lua Fishing.MarkBestBait), and an options row.
+local function BaitsOrMenu()
+	local menu, baits = Parts()
+	if #baits > 0 then return baits end
+	return menu
+end
+local function MarkedBait()
+	local _, baits = Parts()
+	for _, b in ipairs(baits) do
+		if b.keyText and b.keyText:IsShown() then return b end
+	end
+	return nil
+end
+local function BaitKeyBound()
+	local F = Fishing()
+	return GetBindingKey ~= nil and F ~= nil and F.BAIT_BINDING ~= nil and GetBindingKey(F.BAIT_BINDING) ~= nil
+end
+-- The rows (by saved key, else by label) on the Fishing page; nil when none is on screen.
+local function Rows(list)
+	local out = {}
+	for _, r in ipairs(list) do
+		local row = Guide.OptionRow(r[1], r[2])
+		if row then out[#out + 1] = row end
+	end
+	return #out > 0 and out or nil
+end
+-- (Options open from one step to the next; closed after the last step that shows them.)
+local function CloseUnlessNext(nextStep)
+	if not (nextStep and nextStep.options) then Guide.CloseOptions() end
+end
+
+-- 1.12.0's lines, with the keywords in the accent (Guide.Pop): made as the file loads and again at
+-- login, when the look's accent is known (the same table, refilled).
+local news112 = {}
+local function NewsLines()
+	for k in pairs(news112) do news112[k] = nil end
+	local lines = {
+		string.format(L["Key bindings: %s and %s (Key Bindings > AddOns)."], Pop(L["Turn Fishing Mode On or Off"]), Pop(L["Put Best Bait On"])),
+		string.format(L["%s marks its bait on the menu: the key and a blue ring."], Pop(L["Put Best Bait On"])),
+		string.format(L["%s in the options: unlock and drag the menu."], Pop(L["Move the Menu"])),
+		string.format(L["Renamed: %s (was Catch Popup, now under Fishing Menu) and %s (was Soft Interact)."], Pop(L["Show Each Catch"]), Pop(L["Hook Without Clicking the Bobber"])),
+		string.format(L["Buttons in the settings show the state: %s or %s, and the fishing key's name."], Pop(L["Turn On"]), Pop(L["Turn Off"])),
+		L["Chevrons on the menu mark what opens more: the trainer box and the catch list."],
+		L["Bait time in whole minutes; the last minute in the warning color."],
+	}
+	for k, line in ipairs(lines) do news112[k] = line end
+	return news112
+end
+do
+	local f = CreateFrame("Frame")
+	f:RegisterEvent("PLAYER_LOGIN")
+	f:SetScript("OnEvent", function(self)
+		self:UnregisterAllEvents()
+		NewsLines()
+	end)
+end
+
 -- What changed, newest first: shown once after an update ("What's new" in the options shows them again).
 local NEWS = {
+	{ version = "1.12.0", lines = NewsLines(),
+	  -- (The menu shows for the tour, Fishing Mode on or not, and goes again after: Fishing.TourPreview.)
+	  tour = {
+		start = function() local F = Fishing() if F and F.TourPreview then F.TourPreview(true) end end,
+		finished = function() local F = Fishing() if F and F.TourPreview then F.TourPreview(false) end end,
+		steps = {
+		{ title = L["New Key Bindings"],
+		  text = function()
+			return string.format(L["%s and %s, for keys or controller buttons."], Pop(L["Turn Fishing Mode On or Off"]), Pop(L["Put Best Bait On"]))
+		  end,
+		  key = L["Bind them in Key Bindings > AddOns."],
+		  target = BaitsOrMenu },
+		{ title = L["Marked Bait"],
+		  when = BaitKeyBound,
+		  text = function()
+			return string.format(L["%s uses the bait with the key in its corner and a blue ring."], Pop(L["Put Best Bait On"]))
+		  end,
+		  key = L["Fishing Mode off, no bait or a fight: the chat says why."],
+		  target = MarkedBait },
+		{ title = L["Chevrons"],
+		  text = function()
+			return string.format(L["A chevron marks what opens more: %s opens the trainer box, the catch count the catch list."], Pop(L["Fishing Skill"]))
+		  end,
+		  key = L["Click a label with a chevron to open it."],
+		  target = function() local menu = Parts() return menu end },
+		{ title = L["Buttons Show the State"], options = true,
+		  open = function() Guide.OpenOption("fishing", "autoMode") end,
+		  text = function()
+			return string.format(L["The buttons say what a click does now: %s or %s."], Pop(L["Turn On"]), Pop(L["Turn Off"]))
+		  end,
+		  key = function() return string.format(L["%s names the key in use."], L["Set Fishing Key"]) end,
+		  target = function()
+			return Rows({ { nil, L["Turn Fishing Mode On or Off"] }, { nil, L["Set Fishing Key"] } })
+		  end,
+		  close = CloseUnlessNext },
+		{ title = L["Fishing Menu Settings"], options = true,
+		  open = function() Guide.OpenOption("fishing", "showMenu") end,
+		  text = function()
+			return string.format(L["%s unlocks the menu to drag. %s moved here from %s."], Pop(L["Move the Menu"]), Pop(L["Show Each Catch"]), L["Quiet Screen"])
+		  end,
+		  key = function() return string.format(L["Drag the handle, then click %s."], L["Lock"]) end,
+		  target = function()
+			return Rows({ { nil, L["Move the Menu"] }, { "catchPopup", L["Show Each Catch"] } })
+		  end,
+		  close = CloseUnlessNext },
+	} } },
 	{ version = "1.9.0", lines = {
 		L["Works without Daylight UI: settings in /glowey, in Glowey's look or Blizzard Style. With Daylight UI: its language, look and scale."],
 	} },

@@ -2,6 +2,8 @@
 std = "lua51"
 max_line_length = false
 exclude_files = { "Libs/", ".release/" }
+-- The offline tests run on the standalone harness's stand-ins (Tools/tests/run.py).
+files["Tools/tests/test_*.lua"] = { globals = { "FAKE_BAITS", "FAKE_BINDINGS" }, read_globals = { "NS", "ERRORS", "RunTimers" } }
 -- Unused arguments and loop variables named _ or _name are placeholders.
 ignore = { "212/_.*", "213/_.*" }
 

@@ -1,6 +1,7 @@
 # Glowey's Fishing
 
 ## Pilot (not released)
+- What's New for 1.12.0: the note lists the new things, and Start Tour shows them: the two key bindings (on the menu's baits), the marked bait (only with Put Best Bait On bound), the chevrons, the settings buttons that show the state, and Move the Menu with Show Each Catch (on the Fishing page). The menu shows for the tour and goes after. Tools/tests/run.py checks it offline (steps resolve, every key in all six languages).
 - One name for each thing: the data text is "Fishing Mode" everywhere (the welcome and the tour said "Glowey's Fishing data text"); the catch is "This Session's Catch" everywhere (the catch list was "Catch This Session", the tooltips "Fish Caught"); the menu's count reads "3 catches" (was "Caught 3").
 - The data text's tooltip says each thing once: no second "Fishing Mode" title under Daylight UI's own (the title is only added on a bar that starts with an empty tooltip); then Status | On (green) or Off, Fishing Key | Space, Bait on the Pole | 9:41, and "This Session's Catch" with Catches | 3. The menu count's tooltip no longer repeats the count beside it.
 - Tour, step 6: the settings path is "Plugins > Glowey's > Fishing" when Glowey's plugins are folded under one "Glowey's" entry, "Plugins > Fishing" when Fishing is alone, /glowey without Daylight UI.
