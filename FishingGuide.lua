@@ -19,27 +19,27 @@ end
 -- What changed, newest first: shown once after an update ("What's new" in the options shows them again).
 local NEWS = {
 	{ version = "1.9.0", lines = {
-		L["Works without Daylight UI: its settings are in Glowey's settings (/glowey), in Glowey's look or Blizzard Style. With Daylight UI it follows its language, look and scale."],
+		L["Works without Daylight UI: settings in /glowey, in Glowey's look or Blizzard Style. With Daylight UI: its language, look and scale."],
 	} },
 	{ version = "1.8.0", lines = {
-		L["Controller support: the catch list, the trainer box, the tours and Set Fishing Key work with a controller."],
-		L["For controller players: Catch List Always On and Trainer Box Always On keep them open while you fish, without taking the cursor."],
+		L["Controller support: catch list, trainer box, tours and Set Fishing Key."],
+		L["Controller: Catch List Always On and Trainer Box Always On keep them open while fishing, cursor left free."],
 	} },
 	{ version = "1.7.0", lines = {
 		L["Weapon Swap on the menu: the weapons that go back on when Fishing Mode ends."],
-		L["Stay faded while moving (on to start): walking about keeps the UI faded."],
-		L["While faded, Polestar's target faces, Daylight UI's portraits and the tooltips of windows out of sight stay hidden."],
+		L["Stay Faded While Moving (on by default)."],
+		L["While faded, Polestar target faces, Daylight UI portraits and tooltips of hidden windows stay hidden."],
 	} },
 	{ version = "1.6.14", lines = {
-		L["On the first start you pick your fishing key, before the welcome."],
+		L["First start: pick the fishing key before the welcome."],
 	} },
 	{ version = "1.6.12", lines = {
-		L["A short tour of Fishing Mode, the first time it turns on. Retake Tour in the options shows it again."],
-		L["A note like this one after each update, with what changed."],
-		L["Tells you when a newer version is out (once a session; switch it off under Updates)."],
+		L["A short tour the first time Fishing Mode turns on. Retake Tour in the options replays it."],
+		L["This note after each update, with the changes."],
+		L["Newer version alert (once a session; off under Updates)."],
 	} },
 	{ version = "1.6.11", lines = {
-		L["A fight puts your one-hand weapon and your shield back on together, right as it starts."],
+		L["A fight puts the one-hand weapon and shield back on together, at once."],
 	} },
 }
 
@@ -56,13 +56,13 @@ ns.GuideSpec = {
 		end
 		return false
 	end,
-	intro = L["Fishing Mode puts your pole on, sets the sound for fishing and gives you one key to cast and hook. Turn it on from the Fishing Mode data text or /fish."],
+	intro = L["Fishing Mode: pole on, sound set for fishing, one key to cast and hook. Turn it on with the Fishing Mode data text or /fish."],
 	takes = function()
 		return {
-			L["Your weapons, while Fishing Mode is on: your best fishing pole goes on, and your weapons come back when it ends."],
-			L["Sound, soft interact and auto loot, while Fishing Mode is on: set back as they were when it ends."],
-			L["One key, while you fish: it casts, then hooks the fish. Pick it with Set Fishing Key."],
-			L["Fights: a fight ends Fishing Mode and puts your weapons back on."],
+			L["Weapons: the best fishing pole goes on; weapons return when Fishing Mode ends."],
+			L["Sound, soft interact and auto loot: restored when Fishing Mode ends."],
+			L["One key: casts, then hooks. Pick it with Set Fishing Key."],
+			L["Fights: end Fishing Mode and put weapons back on."],
 		}
 	end,
 	tour = "fishing",
@@ -90,18 +90,20 @@ Guide.AddTour("fishing", {
 	{ title = L["Fishing Mode"],
 	  text = function()
 		if Active() then
-			return L["This is Fishing Mode: your pole is in hand and the sound is set for fishing. When it ends, your weapons go back on."]
+			return L["Pole in hand, sound set for fishing. Weapons go back on when it ends."]
 		end
-		return L["Turn Fishing Mode on from the Fishing Mode data text or the Fishing Mode macro: your pole goes on and this menu shows under your character."]
+		return L["Turn it on with the Fishing Mode data text or macro: the pole goes on and this menu shows under the character."]
 	  end,
 	  key = function()
 		if Active() then return L["Turn Fishing Mode off with the X, the data text or /fish."] end
-		return L["Type /fish to turn Fishing Mode on or off."]
+		return L["/fish turns Fishing Mode on or off."]
 	  end,
 	  part = function() local menu = Parts() return menu end },
 	{ title = L["Baits"],
-	  text = L["The time a bait has left shows at the top right of the menu. Put Best Bait On, in the game's Key Bindings (AddOns), does it with one key."],
-	  key = L["Click a bait to put it on your fishing pole."],
+	  text = function()
+		return string.format(L["Bait time left: top right of the menu. %s (Key Bindings > AddOns) does it with one key."], Pop(L["Put Best Bait On"]))
+	  end,
+	  key = L["Click a bait to put it on the pole."],
 	  part = function()
 		local menu, baits = Parts()
 		if #baits > 0 then return baits end
@@ -111,18 +113,18 @@ Guide.AddTour("fishing", {
 	  text = function()
 		local _, _, _, key = Parts()
 		if key then
-			return L["When the bobber splashes, press the same key again to hook the fish."]
+			return L["Bobber splashes: press the same key to hook."]
 		end
 		return L["Click this button to cast."]
 	  end,
 	  key = function()
 		local _, _, _, key = Parts()
 		if key and Active() then
-			return string.format(L["Press %s to cast: the tour goes on once you do."], key)
+			return string.format(L["Press %s to cast and go on."], key)
 		elseif key then
-			return string.format(L["While Fishing Mode is on, %s casts."], key)
+			return string.format(L["In Fishing Mode, %s casts."], key)
 		end
-		return L["Pick one key to cast and hook with Set Fishing Key in the options."]
+		return L["Set Fishing Key in the options: one key to cast and hook."]
 	  end,
 	  -- (Trying it only with Fishing Mode on: the pole in hand and the key bound.)
 	  through = Active,
@@ -135,15 +137,15 @@ Guide.AddTour("fishing", {
 	  end,
 	  part = function() local _, _, cast = Parts() return cast end },
 	{ title = L["Skill and Catch"],
-	  text = L["The bar on top shows your fishing skill, and the count at the bottom your catch this session."],
-	  key = L["Click either one: where to train next, or the list of your catch."],
+	  text = L["Top bar: fishing skill. Bottom count: this session's catch."],
+	  key = L["Click either: where to train next, or the catch list."],
 	  part = function() local menu = Parts() return menu end },
 	{ title = L["Fights"],
-	  text = L["Your weapons go back on at once, shield and all."],
-	  key = L["A fight ends Fishing Mode: turn it on again once the fight is over."] },
+	  text = L["Weapons go back on at once, shield and all."],
+	  key = L["A fight ends Fishing Mode: turn it on again after."] },
 	{ title = L["Settings"],
 	  text = function()
-		return string.format(L["Your key, the sound and a Fishing Mode macro are all in the settings. %s there shows this tour again."], Pop(L["Retake Tour"]))
+		return string.format(L["Key, sound and the Fishing Mode macro are in the settings. %s there replays this tour."], Pop(L["Retake Tour"]))
 	  end,
 	  key = function()
 		if ns.standalone then

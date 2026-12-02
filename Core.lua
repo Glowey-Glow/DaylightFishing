@@ -65,6 +65,12 @@ local function Print(msg)
 	DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffGlowey's Fishing|r: " .. msg)
 end
 
+-- A keyword inside a sentence (a setting, a button, a key), in the game's gold. The color stays
+-- out of the locale strings: they take it as a %s argument.
+local function Pop(text)
+	return "|cffffd100" .. tostring(text) .. "|r"
+end
+
 -- Our menu and boxes in DaylightUI's window shell. The background follows DaylightUI's window
 -- opacity, or with "Use DaylightUI's opacity" off, the one on our page. Each frame is remembered
 -- (weakly) so a change to either, or to DaylightUI's look, dresses them all again at once.
@@ -337,7 +343,7 @@ local function BaitButton(i)
 	if b then return b end
 	b = IconButton(nil, menu, SIZE, function(self)
 		if self.itemID then GameTooltip:SetItemByID(self.itemID) end
-		GameTooltip:AddLine(L["Click to put it on your fishing pole."], TextColor("TEXT"))
+		GameTooltip:AddLine(L["Click: put it on the fishing pole."], TextColor("TEXT"))
 		-- (The bait the Put Best Bait On key uses: marked by Fishing.MarkBestBait, below.)
 		if self.keyText and self.keyText:IsShown() then
 			GameTooltip:AddLine(L["Put Best Bait On (%s) uses this one."]:format(self.keyText:GetText() or ""), TextColor("VALUE"))
@@ -454,7 +460,7 @@ local function BuildMenu()
 
 	menu.close = API.Close(menu, function()
 		if InCombatLockdown() then
-			Print(L["Fishing Mode is off. The menu goes away when the fight ends."])
+			Print(L["Fishing Mode off. The menu hides after the fight."])
 		end
 		_G.DaylightFishing.Toggle(false)
 	end, 14)
@@ -463,8 +469,8 @@ local function BuildMenu()
 	cast = IconButton("DaylightFishingCast", menu, CAST_SIZE, function(self)
 		-- (Host.Tip: the title in TITLE, the line in TEXT, owned and shown again here: Host.lua)
 		local key = KeyText()
-		ns.Host.Tip(self, L["Cast"], key and L["%s casts, and hooks the fish."]:format(key)
-			or L["Pick a fishing key in the options to fish with one key."], nil, "ANCHOR_TOP")
+		ns.Host.Tip(self, L["Cast"], key and L["%s casts and hooks."]:format(key)
+			or L["%s in the options: fish with one key."]:format(Pop(L["Set Fishing Key"])), nil, "ANCHOR_TOP")
 	end)
 	cast:SetAttribute("type", "macro")
 	cast:SetAttribute("macrotext", "/cast " .. FishingName())
@@ -488,7 +494,7 @@ local function BuildMenu()
 	menu.swap:Hide()
 
 	menu.empty = API.Text(menu, "small", "LEFT")
-	menu.empty:SetText(L["No bait in your bags"])
+	menu.empty:SetText(L["No bait in bags"])
 	ns.Host.Ink(menu.empty, "OFF")
 
 	-- This session's catch: hover for all of it.
@@ -504,7 +510,7 @@ local function BuildMenu()
 		ns.Host.TipLines(self, function(t)
 			_G.DaylightFishing.CatchTooltip(GameTooltip, "title")
 			t.Blank()
-			t.Line(L["Click: the catch list, fish by fish"], "TEXT")
+			t.Line(L["Click: catch list"], "TEXT")
 		end, "ANCHOR_TOP")
 	end)
 	menu.catch:SetScript("OnLeave", function()
@@ -1260,7 +1266,7 @@ end
 local function Enter(resuming)
 	if active then return end
 	if InCombatLockdown() then
-		Print(L["Fishing Mode can't turn on during a fight."])
+		Print(L["Fishing Mode can't start in a fight."])
 		return
 	end
 	HideNotice()
@@ -1278,7 +1284,7 @@ local function Enter(resuming)
 		end
 		local pole = FindPole()
 		if not pole then
-			Print(L["No fishing pole in your bags."])
+			Print(L["No fishing pole in bags."])
 			return
 		end
 		SaveWeapons()
@@ -1290,7 +1296,7 @@ local function Enter(resuming)
 			if serial == enterSerial and equipping then
 				equipping = false
 				if active and not PoleEquipped() then
-					Print(L["The fishing pole couldn't go on."])
+					Print(L["Couldn't equip the fishing pole."])
 					_G.DaylightFishing.Toggle(false)
 				end
 			end
@@ -1378,11 +1384,11 @@ do
 	baitKey:SetAttribute("useOnKeyDown", false)
 	baitKey:SetScript("PreClick", function(self)
 		if InCombatLockdown() then
-			Print(L["Bait can't go on during a fight."])
+			Print(L["Bait can't go on in a fight."])
 		elseif not active then
-			Print(L["Turn Fishing Mode on first: bait goes on the fishing pole."])
+			Print(L["Turn Fishing Mode on first: bait needs the pole."])
 		elseif not self:GetAttribute("type") and #BaitsInBags() == 0 then
-			Print(L["No bait in your bags."])
+			Print(L["No bait in bags."])
 		end
 	end)
 
@@ -1473,7 +1479,7 @@ function Fishing.MoveMenu()
 	local H = ns.Host
 	local done = H and H.SetUnlocked and H.SetUnlocked(not Fishing.Unlocked())
 	if not done then
-		Print(L["Type %s to move the fishing menu."]:format(H and H.Command and H.Command("unlock") or "/dui unlock"))
+		Print(L["%s moves the fishing menu."]:format(Pop(H and H.Command and H.Command("unlock") or "/dui unlock")))
 	end
 end
 -- (No arguments in Daylight UI's event: API.md. The state is read from API.IsUnlocked, Host.Unlocked.)
@@ -1525,18 +1531,18 @@ function Fishing.MakeMacro()
 		elseif (perChar or 0) < maxChar then
 			index = CreateMacro(MACRO_NAME, icon, MACRO_BODY, true)
 		else
-			Print(L["Your macros are full: delete one and try again."])
+			Print(L["Macros full: delete one, then try again."])
 			return
 		end
 		made = true
 	end
 	if not index or index <= 0 then
-		Print(L["The macro couldn't be made."])
+		Print(L["Couldn't make the macro."])
 		return
 	end
 	PickupMacro(index)
-	Print(made and L["Made the \"Fishing Mode\" macro. It's on your cursor: drop it on an action bar (it's in your macros too)."]
-		or L["Updated the \"Fishing Mode\" macro. It's on your cursor: drop it on an action bar (it's in your macros too)."])
+	Print((made and L["Made the %s macro: drop it from the cursor onto an action bar (also in Macros)."]
+		or L["Updated the %s macro: drop it from the cursor onto an action bar (also in Macros)."]):format(Pop(MACRO_NAME)))
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -1961,7 +1967,7 @@ function Fishing.SkillTooltip(anchor)
 		end
 		t.Line(RankTitle(rank), "TITLE")
 		t.Line(HowText(rank), "TEXT", true)
-		if CanLearn(rank, skill) then t.Line(L["You can learn it now."], "GOOD") end
+		if CanLearn(rank, skill) then t.Line(L["Ready to learn."], "GOOD") end
 		t.Line(L["Click: where to go"], "OFF")
 	end, "ANCHOR_TOP")
 end
@@ -2012,7 +2018,7 @@ local function Waypoint(name, spot)
 		pcall(tomtom.AddWaypoint, tomtom, map, spot.x / 100, spot.y / 100, { title = name, from = "Glowey's Fishing" })
 	elseif C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates then
 		if C_Map.CanSetUserWaypointOnMap and not C_Map.CanSetUserWaypointOnMap(map) then
-			Print(L["%s. The map there takes no pins."]:format(where))
+			Print(L["%s. No map pins there."]:format(where))
 			return false
 		end
 		pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(map, spot.x / 100, spot.y / 100))
@@ -2065,7 +2071,7 @@ local function BoxRow(i)
 			GameTooltip:SetText(self.who, ns.Host.Color("TITLE"))
 			GameTooltip:AddLine(("%s (%d, %d)"):format(PlaceName(self.spot), self.spot.x + 0.5, self.spot.y + 0.5), r, g, b)
 		end
-		GameTooltip:AddLine(L["Click for a waypoint."], ns.Host.Color("LABEL"))
+		GameTooltip:AddLine(L["Click: waypoint"], ns.Host.Color("LABEL"))
 		GameTooltip:Show()
 	end)
 	row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -2097,7 +2103,7 @@ function RefreshBox()
 	local list = {}
 	if not rank then
 		box.title:SetText(L["Fishing - Maximum Trained"])
-		box.sub:SetText(L["You have the highest rank of Fishing."])
+		box.sub:SetText(L["Highest Fishing rank learned."])
 	elseif rank.how == "trainer" then
 		box.title:SetText(RankTitle(rank))
 		box.sub:SetText(HowText(rank))
@@ -2150,9 +2156,9 @@ function RefreshBox()
 	elseif not rank then
 		box.note:SetText("")
 	elseif rank.how == "trainer" then
-		box.note:SetText(#list == 0 and L["No fishing trainer found for your faction."] or L["Closest first. Click one for a waypoint."])
+		box.note:SetText(#list == 0 and L["No fishing trainer for this faction."] or L["Closest first. Click: waypoint"])
 	else
-		box.note:SetText(L["Click for a waypoint."])
+		box.note:SetText(L["Click: waypoint"])
 	end
 	box.note:ClearAllPoints()
 	box.note:SetPoint("TOPLEFT", box, "TOPLEFT", PAD, bottom - 4)
@@ -2598,7 +2604,7 @@ if LDB then
 			if button == "RightButton" then
 				if IsShiftKeyDown() then
 					Fishing.ResetCatch()
-					Print(L["This session's catch is cleared."])
+					Print(L["Session catch cleared."])
 				end
 				return
 			end
@@ -2629,7 +2635,7 @@ if LDB then
 			tip:AddLine(" ")
 			Fishing.CatchTooltip(tip, "section")
 			tip:AddLine(active and L["Click: turn Fishing Mode off"] or L["Click: turn Fishing Mode on"], r, g, b)
-			tip:AddLine(L["Shift-right-click: clear this session's catch"], r, g, b)
+			tip:AddLine(L["Shift-right-click: clear session catch"], r, g, b)
 		end,
 	})
 end
@@ -2756,7 +2762,7 @@ local function Login()
 		local theirs = type(ffdb) == "table" and (ffdb.key or "SPACE") or nil
 		local ours = Get("key")
 		if type(ours) == "string" and ours ~= "" and ours ~= "NONE" and ours == theirs then
-			Print(L["Forever Fishing uses %s: pick a different key so the two don't fight over it."]:format(KeyText() or ours))
+			Print(L["Forever Fishing uses %s: pick another key."]:format(Pop(KeyText() or ours)))
 		end
 	end
 end
@@ -2933,24 +2939,24 @@ Fishing.SetKey = (function()
 		local kb = keyBox
 		kb.now:SetText(L["Now: %s"]:format(KeyName(Get("key")) or L["no key (click the cast button)"]))
 		-- (The one thing to act on, on top in the warning ink.)
-		kb.warn:SetText(ToggleToo(Get("key")) and L["Turn Fishing Mode On or Off uses this key too."] or "")
+		kb.warn:SetText(ToggleToo(Get("key")) and L["%s uses this key too."]:format(L["Turn Fishing Mode On or Off"]) or "")
 		kb.clear:SetShown(KeyName(Get("key")) ~= nil)
 		-- The first start: what the key is for, and Forever Fishing's key when it's loaded too.
 		local lead = ""
 		if first then
-			lead = L["Pick the key that casts and hooks while Fishing Mode is on. You can change it any time with Set Fishing Key in the options."]
+			lead = L["Pick the key that casts and hooks in Fishing Mode. Change it later with %s in the options."]:format(Pop(L["Set Fishing Key"]))
 			local ffdb = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("ForeverFishing")
 				and _G.ForeverFishingDB
 			local theirs = type(ffdb) == "table" and KeyName(ffdb.key or "SPACE")
 			if theirs then
-				lead = lead .. "\n\n" .. L["Forever Fishing uses %s: pick a different key so the two don't fight over it."]:format(theirs)
+				lead = lead .. "\n\n" .. L["Forever Fishing uses %s: pick another key."]:format(Pop(theirs))
 			end
 		end
 		kb.lead:SetText(lead)
 		-- (The controller interface on: its D-pad, A and B work the box, so they can't be the key.)
-		local help = L["Press the key you want, or click here with the mouse's middle or a side button. Escape cancels."]
+		local help = L["Press a key, or click here with the middle or a side mouse button. Escape cancels."]
 		if ns.Pad and ns.Pad.On() then
-			help = help .. "\n" .. L["Controller: the D-pad and the select and back buttons work this box. Any other button becomes the fishing key."]
+			help = help .. "\n" .. L["Controller: D-pad, Select and Back work this box; any other button becomes the key."]
 		end
 		kb.help:SetText(help)
 		-- Top down: the warning, the lead, the key now, the help, the message.
@@ -2981,7 +2987,7 @@ Fishing.SetKey = (function()
 
 	local function ShowKeyBox(show)
 		if show and InCombatLockdown() then
-			Print(L["The fishing key can be set out of a fight."])
+			Print(L["The fishing key can't be set in a fight."])
 			return
 		end
 		local kb = keyBox
@@ -3007,12 +3013,12 @@ Fishing.SetKey = (function()
 		if InCombatLockdown() then return end
 		local ok = pcall(DUI.Set, DUI, ADDON, "key", key)
 		if not ok then
-			Print(L["The fishing key couldn't be saved."])
+			Print(L["Couldn't save the fishing key."])
 			return
 		end
-		Print(KeyName(key) and L["The fishing key is now %s."]:format(KeyName(key))
-			or L["No fishing key: click the cast button to fish."])
-		if ToggleToo(key) then Print(L["Turn Fishing Mode On or Off uses this key too."]) end
+		Print(KeyName(key) and L["Fishing key: %s."]:format(Pop(KeyName(key)))
+			or L["No fishing key: click the cast button."])
+		if ToggleToo(key) then Print(L["%s uses this key too."]:format(Pop(L["Turn Fishing Mode On or Off"]))) end
 		ShowKeyBox(false)
 		-- (The options' Set Fishing Key button shows the key: drawn again when the page is open.)
 		if ns.Host.RefreshOptions then ns.Host.RefreshOptions() end
@@ -3154,7 +3160,7 @@ local function NoDaylight() return ns.standalone == true end
 
 local pages = {
 	{ id = "fishing", label = ns.GameText("PROFESSIONS_FISHING", L["Fishing"]),
-	  desc = L["Fishing Mode: put \"Fishing Mode\" in a data text slot (Info Panel, Data texts) and click it, or type /fish."],
+	  desc = L["Turn on: the %s data text (Info Panel) or /fish."]:format(Pop(L["Fishing Mode"])),
 	  groups = {
 		{ label = L["Fishing Mode"], items = {
 			-- (Short button words: the row's label says the rest. A function text is read again each
@@ -3162,84 +3168,82 @@ local pages = {
 			{ type = "button", label = L["Turn Fishing Mode On or Off"], func = function() Fishing.Toggle() end,
 			  text = function() return active and L["Turn Off"] or L["Turn On"] end },
 			{ type = "button", label = L["Make a Fishing Mode Macro"], func = function() Fishing.MakeMacro() end, text = L["Make"],
-			  desc = L["A \"Fishing Mode\" macro with the Fishing icon that turns Fishing Mode on and off. It goes on your cursor: drop it on an action bar."] },
+			  desc = L["Toggles Fishing Mode. Lands on the cursor: drop it on an action bar."] },
 			{ type = "toggle", key = "autoMode", label = L["Turn On When I Equip a Pole"],
-			  desc = L["Putting a fishing pole on turns Fishing Mode on, and taking it off turns it off."] },
+			  desc = L["Pole on: Fishing Mode on. Pole off: Fishing Mode off."] },
 			{ type = "button", label = L["Set Fishing Key"], func = function() Fishing.SetKey() end,
 			  text = function() return KeyText() or L["None"] end,
-			  desc = L["The one key that casts and hooks while Fishing Mode is on."] },
+			  desc = L["Casts and hooks in Fishing Mode."] },
 			{ type = "button", label = L["Clear This Session's Catch"], func = function() Fishing.ResetCatch() end, text = L["Clear"] },
 			{ type = "toggle", key = "equipPole", label = L["Put My Fishing Pole On"],
-			  desc = L["Fishing Mode puts on the best fishing pole in your bags."] },
+			  desc = L["Equips the best fishing pole in bags."] },
 			{ type = "toggle", key = "restoreWeapons", label = L["Put My Weapons Back On"],
-			  desc = L["When you turn Fishing Mode off or get into a fight, the weapons you held go back on."] },
+			  desc = L["Weapons go back on when Fishing Mode ends or a fight starts."] },
 		} },
 		{ label = L["Fishing Menu"], items = {
 			{ type = "toggle", key = "showMenu", label = L["Show the Fishing Menu"],
-			  desc = L["Your baits and the cast button under your character."] },
+			  desc = L["Baits and the cast button, under the character."] },
 			-- (Unlock / Lock: Fishing.MoveMenu; the page is drawn again on UnlockChanged.)
 			{ type = "button", label = L["Move the Menu"], func = function() Fishing.MoveMenu() end,
 			  text = function() return Fishing.Unlocked() and L["Lock"] or L["Unlock"] end,
-			  desc = L["Shows a handle on the fishing menu: drag it, then click Lock."] },
-			{ type = "slider", key = "menuScale", label = L["Menu Size"], min = 0.7, max = 1.6, step = 0.05, unit = "%",
-			  desc = L["How big the fishing menu is."] },
+			  desc = L["Drag the handle, then click %s."]:format(Pop(L["Lock"])) },
+			{ type = "slider", key = "menuScale", label = L["Menu Size"], min = 0.7, max = 1.6, step = 0.05, unit = "%" },
 			-- (A note beside the fishing menu, not part of the quiet screen's fade: it sits here.)
 			{ type = "toggle", key = "catchPopup", label = L["Show Each Catch"],
-			  desc = L["A note at the fishing menu's left after each cast: \"Fish Caught!\" with what came up, or \"Fish Got Away\"."] },
+			  desc = L["After each cast, left of the menu: %s with the catch, or %s."]:format(Pop(L["Fish Caught!"]), Pop(L["Fish Got Away"])) },
 		} },
-		{ label = L["For Controller Only"], desc = L["Only with the game's controller interface on. Neither one takes the controller cursor: B gives it back to the game."], items = {
+		{ label = L["For Controller Only"], desc = L["Needs the game's controller interface. Neither takes the cursor: B gives it back."], items = {
 			{ type = "toggle", key = "padCatchList", label = L["Catch List Always On"],
-			  desc = L["The catch list opens with Fishing Mode and stays open until it ends."],
+			  desc = L["Opens with Fishing Mode, stays until it ends."],
 			  disabled = SubMenus.PadOff },
 			{ type = "toggle", key = "padTrainerBox", label = L["Trainer Box Always On"],
-			  desc = L["The trainer box (where to learn your next Fishing rank) opens with Fishing Mode and stays open until it ends."],
+			  desc = L["Where to learn the next rank. Opens with Fishing Mode, stays until it ends."],
 			  disabled = SubMenus.PadOff },
 		} },
 		{ label = L["Look"], items = {
 			{ type = "toggle", key = "duiOpacity", label = L["Use Daylight UI's Opacity"], hidden = NoDaylight,
-			  desc = L["The fishing menu and its boxes follow Daylight UI's window opacity."] },
+			  desc = L["Menu and boxes follow Daylight UI's window opacity."] },
 			{ type = "slider", key = "opacity", label = L["Window Opacity"], min = 0.1, max = 1, step = 0.05, unit = "%",
-			  desc = L["How solid their backgrounds are, with Daylight UI's opacity off."], hidden = NoDaylight,
+			  desc = L["Background solidity while %s is off."]:format(Pop(L["Use Daylight UI's Opacity"])), hidden = NoDaylight,
 			  disabled = function(get) return get("duiOpacity") ~= false end },
 		} },
 		{ label = L["Quiet Screen"], items = {
 			{ type = "toggle", key = "fadeUI", label = L["Fade the UI While Fishing"],
-			  desc = L["Like Daylight UI's soft AFK screen: the rest of the UI fades away while you stand and fish, and only the fishing menu stays. It comes back while you chat, loot by hand or fight, and when Fishing Mode ends."] },
+			  desc = L["All but the fishing menu fades. Back while chatting, looting by hand or fighting, and when Fishing Mode ends."] },
 			{ type = "slider", key = "fadeAlpha", label = L["Faded UI Opacity"], min = 0, max = 0.6, step = 0.05, unit = "%",
-			  desc = L["How much of the UI still shows while faded. 0 hides it."],
+			  desc = L["0: fully hidden."],
 			  disabled = function(get) return get("fadeUI") == false end },
 			{ type = "slider", key = "fadeDelay", label = L["Fade After Standing Still"], min = 0, max = 10, step = 0.5, unit = "s",
-			  desc = L["Seconds of standing still before the UI fades."],
+			  desc = L["0: fades at once."],
 			  disabled = function(get) return get("fadeUI") == false end },
 			{ type = "toggle", key = "fadeMoving", label = L["Stay Faded While Moving"],
-			  desc = L["Walking about while you fish keeps the UI faded. Off: it comes back as you move."],
+			  desc = L["Off: the UI comes back on moving."],
 			  disabled = function(get) return get("fadeUI") == false end },
 			{ type = "toggle", key = "keepMinimap", label = L["Keep the Minimap"],
-			  desc = L["The minimap stays while the rest of the UI fades."],
 			  disabled = function(get) return get("fadeUI") == false end },
 			{ type = "toggle", key = "keepChat", label = L["Keep the Chat"],
-			  desc = L["Your chat windows, their tabs and the chat box stay while the rest of the UI fades."],
+			  desc = L["Chat windows, tabs and the chat box stay."],
 			  disabled = function(get) return get("fadeUI") == false end },
 			{ type = "toggle", key = "hideWater", label = L["Hide Daylight UI's Fishing Water"], hidden = NoDaylight,
-			  desc = L["The water and bobber Daylight UI draws along the bottom of the screen while your line is in. Hidden while Fishing Mode is on, and back as it was when it ends. Daylight UI's own switch for it stays in Quality of Life."] },
+			  desc = L["The water and bobber at the screen's bottom, during Fishing Mode only. Daylight UI's own switch: Quality of Life."] },
 		} },
 		{ label = L["Sound While Fishing"], items = {
 			{ type = "toggle", key = "sound", label = L["Set the Sound for Fishing"],
-			  desc = L["Sound effects up so you hear the splash, music and ambience down. Your own sound settings come back when Fishing Mode ends."] },
+			  desc = L["Effects up for the splash; music and ambience down. Restored when Fishing Mode ends."] },
 			{ type = "slider", key = "sfxVolume", label = L["Effects Volume"], min = 0, max = 1, step = 0.05, unit = "%",
-			  desc = L["The splash of a bite is an effect."], disabled = NotSound },
+			  desc = L["Includes the bite's splash."], disabled = NotSound },
 			{ type = "slider", key = "musicVolume", label = L["Music Volume"], min = 0, max = 1, step = 0.05, unit = "%",
 			  disabled = NotSound },
 			{ type = "slider", key = "ambienceVolume", label = L["Ambience Volume"], min = 0, max = 1, step = 0.05, unit = "%",
 			  disabled = NotSound },
-			{ type = "toggle", key = "backgroundSound", label = L["Sound When the Game Is in the Background"],
-			  desc = L["Hear a bite while you are in another window."], disabled = NotSound },
+			{ type = "toggle", key = "backgroundSound", label = L["Sound in Background"],
+			  desc = L["Hear bites while in another window."], disabled = NotSound },
 		} },
 		{ label = L["While Fishing"], items = {
 			{ type = "toggle", key = "softInteract", label = L["Hook Without Clicking the Bobber"],
-			  desc = L["Your fishing key hooks the fish; set back when Fishing Mode ends."] },
+			  desc = L["The fishing key hooks. Restored when Fishing Mode ends."] },
 			{ type = "toggle", key = "autoLoot", label = L["Auto Loot"],
-			  desc = L["Your catch goes straight into your bags. Set back when Fishing Mode ends."] },
+			  desc = L["Catch goes straight to bags. Restored when Fishing Mode ends."] },
 		} },
 	  } },
 }
@@ -3262,7 +3266,7 @@ pcall(function()
 			needs = { 1, 7 },
 			short = L["Fishing"],
 			color = { 0.4, 0.8, 1 },
-			blurb = L["Fishing Mode: your pole, your bait and one key to fish."],
+			blurb = L["Fishing Mode: pole, bait and one key to fish."],
 		},
 		module = { plugin = ADDON, label = ns.GameText("PROFESSIONS_FISHING", L["Fishing"]), defaults = DEFAULTS, options = { pages = pages } },
 		words = { open = L["Open"], pages = L["Its settings, a page each."] },
