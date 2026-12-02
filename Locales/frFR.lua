@@ -324,7 +324,7 @@ L["Restores what this plugin took over."] = "Rétablit ce que cette extension a 
 
 -- 1.12.0 What's New (FishingGuide.lua)
 L["Key bindings: %s and %s (Key Bindings > AddOns)."] = "Raccourcis : %s et %s (Raccourcis > AddOns)."
-L["%s marks its bait on the menu: the key and a blue ring."] = "%s marque son appât dans le menu : la touche et un anneau bleu."
+L["%s marks its bait on the menu: the key and a blue ring."] = "%s marque l'appât dans le menu : la touche et un anneau bleu."
 L["%s in the options: unlock and drag the menu."] = "%s dans les options : déverrouiller et faire glisser le menu."
 L["Renamed: %s (was Catch Popup, now under Fishing Menu) and %s (was Soft Interact)."] = "Renommés : %s (ex-Annonce de prise, désormais sous Menu de pêche) et %s (ex-Interaction douce)."
 L["Buttons in the settings show the state: %s or %s, and the fishing key's name."] = "Les boutons des réglages montrent l'état : %s ou %s, et le nom de la touche de pêche."
@@ -343,4 +343,4 @@ L["Buttons Show the State"] = "Les boutons montrent l'état"
 L["The buttons say what a click does now: %s or %s."] = "Les boutons disent ce que fait un clic maintenant : %s ou %s."
 L["%s names the key in use."] = "%s affiche la touche utilisée."
 L["Fishing Menu Settings"] = "Réglages du menu de pêche"
-L["%s unlocks the menu to drag. %s moved here from %s."] = "%s déverrouille le menu pour le déplacer. %s est passé ici depuis %s."
+L["%s unlocks the menu to drag. %s moved here from %s."] = "%s déverrouille le menu pour le déplacer. %s est maintenant ici (avant dans %s)."

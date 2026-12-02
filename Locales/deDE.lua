@@ -324,7 +324,7 @@ L["Restores what this plugin took over."] = "Stellt wieder her, was dieses Plugi
 
 -- 1.12.0 What's New (FishingGuide.lua)
 L["Key bindings: %s and %s (Key Bindings > AddOns)."] = "Tastenbelegungen: %s und %s (Tastaturbelegung > AddOns)."
-L["%s marks its bait on the menu: the key and a blue ring."] = "%s markiert seinen Köder im Menü: die Taste und ein blauer Ring."
+L["%s marks its bait on the menu: the key and a blue ring."] = "%s markiert den Köder im Menü: die Taste und ein blauer Ring."
 L["%s in the options: unlock and drag the menu."] = "%s in den Optionen: Menü entsperren und ziehen."
 L["Renamed: %s (was Catch Popup, now under Fishing Menu) and %s (was Soft Interact)."] = "Umbenannt: %s (war Fang-Hinweis, jetzt unter Angelmenü) und %s (war Sanfte Interaktion)."
 L["Buttons in the settings show the state: %s or %s, and the fishing key's name."] = "Schaltflächen in den Einstellungen zeigen den Zustand: %s oder %s, und den Namen der Angeltaste."
@@ -341,6 +341,6 @@ L["A chevron marks what opens more: %s opens the trainer box, the catch count th
 L["Click a label with a chevron to open it."] = "Eine Beschriftung mit Pfeil anklicken, um sie zu öffnen."
 L["Buttons Show the State"] = "Schaltflächen zeigen den Zustand"
 L["The buttons say what a click does now: %s or %s."] = "Die Schaltflächen sagen, was ein Klick jetzt tut: %s oder %s."
-L["%s names the key in use."] = "%s nennt die Taste in Gebrauch."
+L["%s names the key in use."] = "%s nennt die aktuelle Taste."
 L["Fishing Menu Settings"] = "Einstellungen des Angelmenüs"
-L["%s unlocks the menu to drag. %s moved here from %s."] = "%s entsperrt das Menü zum Ziehen. %s ist von %s hierher gewandert."
+L["%s unlocks the menu to drag. %s moved here from %s."] = "%s entsperrt das Menü zum Ziehen. %s ist jetzt hier (vorher unter %s)."

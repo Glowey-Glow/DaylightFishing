@@ -8,6 +8,11 @@
 2. The What's New tour (test_whatsnew.lua): the plugin loaded on the standalone harness's stand-ins
    (E:\\daylight\\standalone-harness, or the folder in GLOWEY_HARNESS), in standalone and on the fake
    Daylight UI; each step's when / open / target / close, and the real engine walking the tour.
+3. The tour on Daylight UI's REAL code (test_whatsnew_dui.lua): the installed Daylight UI loaded as
+   the client loads it (each .toc in order, its addon name and namespace; DAYLIGHTUI_ADDONS, else
+   the Forever AddOns folder) over wow.lua and stand_in.lua (a copy of Glowey's Essentials'), then
+   this addon; the options steps on its real options window, with its motion on and off. Daylight
+   UI is All Rights Reserved: only read where it is installed. Without it: SKIP.
 Exit code 0: all green.
 """
 import io, os, re, sys
@@ -104,10 +109,66 @@ def check_tour(mode):
     return fails
 
 
+ADDONS = os.environ.get("DAYLIGHTUI_ADDONS", r"D:/World of Warcraft/_forever_/Interface/AddOns")
+
+
+def toc_list(folder, name):
+    out = []
+    for line in text(os.path.join(folder, name + ".toc")).splitlines():
+        line = line.strip().replace("\\", "/")
+        if not line or line.startswith("#"):
+            continue
+        if line.lower().endswith(".xml"):
+            x, d = text(os.path.join(folder, line)), os.path.dirname(line)
+            for m in re.finditer(r'<Script\s+file="([^"]+)"', x):
+                out.append((d + "/" + m.group(1)).lstrip("/"))
+        elif line.lower().endswith(".lua"):
+            out.append(line)
+    return out
+
+
+def check_real_dui():
+    if not os.path.exists(os.path.join(ADDONS, "DaylightUI", "DaylightUI.toc")):
+        print("tour [real Daylight UI]: SKIP (no Daylight UI at %s)" % ADDONS)
+        return []
+    import lupa.lua51 as l51
+    name, _ = toc_files()
+    L = l51.LuaRuntime(unpack_returned_tuples=True)
+    comp = L.eval("function(src, n) local f, e = loadstring(src, n) if not f then error(e, 0) end return f end")
+    g = L.globals()
+    comp(text(os.path.join(HARNESS, "wow.lua")), "@wow.lua")()
+    comp(text(os.path.join(HERE, "stand_in.lua")), "@stand_in.lua")()
+    L.execute(STUBS)
+    call = L.eval("function(f, a, ns, rel) local ok, e = pcall(f, a, ns) if not ok then LOADERR[#LOADERR+1] = rel .. ': ' .. tostring(e) end end")
+    L.execute("LOADERR = {} NSOF = {}")
+
+    def addon(folder, nm):
+        ns = L.eval("{}")
+        g.NSOF[nm] = ns
+        for rel in toc_list(folder, nm):
+            call(comp(text(os.path.join(folder, rel)), "@" + nm + "/" + rel), nm, ns, nm + "/" + rel)
+        L.execute("FireAddonLoaded('%s')" % nm)
+
+    addon(os.path.join(ADDONS, "DaylightUI"), "DaylightUI")
+    addon(REPO, name)
+    loaderr = list(g.LOADERR.values())
+    if loaderr:
+        return ["real Daylight UI: files failed to load: " + "; ".join(loaderr)]
+    report = str(comp(text(os.path.join(HERE, "test_whatsnew_dui.lua")), "@test_whatsnew_dui.lua")())
+    lines = report.splitlines()
+    summary = next((x for x in lines if re.match(r"^(PASS|FAIL): ", x)), "FAIL: no summary")
+    other = next((x for x in lines if x.startswith("other errors: ")), "other errors: ?")
+    print("tour [real Daylight UI]: %s, %s" % (summary, other))
+    if summary.startswith("PASS") and other == "other errors: 0":
+        return []
+    return ["real Daylight UI: " + report]
+
+
 def main():
     fails = check_locales()
     for mode in ("standalone", "dui"):
         fails += check_tour(mode)
+    fails += check_real_dui()
     for f in fails:
         print("FAIL", f)
     print("ALL GREEN" if not fails else "%d FAILED" % len(fails))
