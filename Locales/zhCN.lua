@@ -306,3 +306,18 @@ L["A fight ends Fishing Mode: turn it on again after."] = "战斗会结束钓鱼
 L["Key, sound and the Fishing Mode macro are in the settings. %s there replays this tour."] = "按键、声音和钓鱼模式宏都在设置中。那里的%s可重看此导览。"
 L["Find them in Glowey's settings: %s."] = "在Glowey的设置中：%s。"
 L["Find them in Daylight UI's options: %s."] = "在Daylight UI的选项中：%s。"
+
+-- 2026-12-02 concise pass: GloweyLib's reworded lines (Host.lua MINOR 16, Guide.lua MINOR 3)
+L["Drag a window to move it; right-click resets it. Done: %s."] = "拖动窗口即可移动；右键点击复位。完成：%s。"
+L["Without Daylight UI, Glowey's addons run on their own: settings here, windows in this look."] = "未加载Daylight UI时，Glowey的插件独立运行：设置在此，窗口用此外观。"
+L["The addons' own text. Spell and item names stay in the game's language. Takes a reload."] = "插件自身的文字。法术和物品名称保持游戏语言。重新载入后生效。"
+L["The look of every Glowey window."] = "所有Glowey窗口的外观。"
+L["Polestar: follows the look picked in Polestar's settings."] = "Polestar：跟随Polestar设置中选定的外观。"
+L["Lit edges, switches and headings."] = "发光边缘、开关和标题。"
+L["Opens these settings. Drag it along the map's edge to move it."] = "打开这些设置。沿地图边缘拖动即可移动。"
+L["A handle on each movable window: drag to move, right-click to reset. Same as /glowey unlock."] = "每个可移动窗口上的手柄：拖动移动，右键复位。同 /glowey unlock。"
+L["Its settings are in %s (/glowey)."] = "其设置位于%s（/glowey）。"
+L["What it takes over (%s in its options undoes it):"] = "它接管的内容（在其选项中用%s撤销）："
+L["From the first step."] = "从第一步开始。"
+L["Changes in recent versions."] = "最近版本的更改。"
+L["Restores what this plugin took over."] = "恢复此扩展接管的内容。"

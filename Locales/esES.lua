@@ -306,3 +306,18 @@ L["A fight ends Fishing Mode: turn it on again after."] = "Un combate termina el
 L["Key, sound and the Fishing Mode macro are in the settings. %s there replays this tour."] = "Tecla, sonido y la macro Modo pesca están en los ajustes. %s allí repite este recorrido."
 L["Find them in Glowey's settings: %s."] = "Están en los ajustes de Glowey: %s."
 L["Find them in Daylight UI's options: %s."] = "Están en las opciones de Daylight UI: %s."
+
+-- 2026-12-02 concise pass: GloweyLib's reworded lines (Host.lua MINOR 16, Guide.lua MINOR 3)
+L["Drag a window to move it; right-click resets it. Done: %s."] = "Arrastra una ventana para moverla; clic derecho la restablece. Al terminar: %s."
+L["Without Daylight UI, Glowey's addons run on their own: settings here, windows in this look."] = "Sin Daylight UI, los addons de Glowey funcionan solos: ajustes aquí, ventanas con este aspecto."
+L["The addons' own text. Spell and item names stay in the game's language. Takes a reload."] = "Los textos propios de los addons. Hechizos y objetos siguen en el idioma del juego. Requiere recargar."
+L["The look of every Glowey window."] = "El aspecto de todas las ventanas de Glowey."
+L["Polestar: follows the look picked in Polestar's settings."] = "Polestar: sigue el aspecto elegido en los ajustes de Polestar."
+L["Lit edges, switches and headings."] = "Bordes iluminados, interruptores y encabezados."
+L["Opens these settings. Drag it along the map's edge to move it."] = "Abre estos ajustes. Arrástralo por el borde del mapa para moverlo."
+L["A handle on each movable window: drag to move, right-click to reset. Same as /glowey unlock."] = "Un asa en cada ventana movible: arrastra para mover, clic derecho para restablecer. Igual que /glowey unlock."
+L["Its settings are in %s (/glowey)."] = "Sus ajustes están en %s (/glowey)."
+L["What it takes over (%s in its options undoes it):"] = "Lo que asume (%s en sus opciones lo deshace):"
+L["From the first step."] = "Desde el primer paso."
+L["Changes in recent versions."] = "Cambios de las últimas versiones."
+L["Restores what this plugin took over."] = "Restaura lo que este complemento asumió."

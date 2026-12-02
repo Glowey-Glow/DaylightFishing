@@ -306,3 +306,18 @@ L["A fight ends Fishing Mode: turn it on again after."] = "Un combat met fin au 
 L["Key, sound and the Fishing Mode macro are in the settings. %s there replays this tour."] = "Touche, son et macro Mode pêche sont dans les réglages. %s y rejoue cette visite."
 L["Find them in Glowey's settings: %s."] = "Ils sont dans les réglages de Glowey : %s."
 L["Find them in Daylight UI's options: %s."] = "Ils sont dans les options de Daylight UI : %s."
+
+-- 2026-12-02 concise pass: GloweyLib's reworded lines (Host.lua MINOR 16, Guide.lua MINOR 3)
+L["Drag a window to move it; right-click resets it. Done: %s."] = "Faites glisser une fenêtre pour la déplacer ; clic droit la remet en place. Fini : %s."
+L["Without Daylight UI, Glowey's addons run on their own: settings here, windows in this look."] = "Sans Daylight UI, les addons de Glowey fonctionnent seuls : réglages ici, fenêtres dans cette apparence."
+L["The addons' own text. Spell and item names stay in the game's language. Takes a reload."] = "Les textes propres aux addons. Sorts et objets restent dans la langue du jeu. Après rechargement."
+L["The look of every Glowey window."] = "L'apparence de chaque fenêtre de Glowey."
+L["Polestar: follows the look picked in Polestar's settings."] = "Polestar : suit l'apparence choisie dans les réglages de Polestar."
+L["Lit edges, switches and headings."] = "Bords éclairés, interrupteurs et titres."
+L["Opens these settings. Drag it along the map's edge to move it."] = "Ouvre ces réglages. Faites-le glisser le long du bord de la carte pour le déplacer."
+L["A handle on each movable window: drag to move, right-click to reset. Same as /glowey unlock."] = "Une poignée sur chaque fenêtre déplaçable : glisser pour déplacer, clic droit pour remettre en place. Comme /glowey unlock."
+L["Its settings are in %s (/glowey)."] = "Ses réglages sont dans %s (/glowey)."
+L["What it takes over (%s in its options undoes it):"] = "Ce qu'il prend en charge (%s dans ses options l'annule) :"
+L["From the first step."] = "Depuis la première étape."
+L["Changes in recent versions."] = "Changements des dernières versions."
+L["Restores what this plugin took over."] = "Rétablit ce que cette extension a pris en charge."

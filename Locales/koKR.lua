@@ -306,3 +306,18 @@ L["A fight ends Fishing Mode: turn it on again after."] = "전투는 낚시 모�
 L["Key, sound and the Fishing Mode macro are in the settings. %s there replays this tour."] = "키, 소리, 낚시 모드 매크로는 설정에 있습니다. 그곳의 %s로 이 둘러보기 다시 보기"
 L["Find them in Glowey's settings: %s."] = "Glowey 설정에 있습니다: %s."
 L["Find them in Daylight UI's options: %s."] = "Daylight UI 옵션에 있습니다: %s."
+
+-- 2026-12-02 concise pass: GloweyLib's reworded lines (Host.lua MINOR 16, Guide.lua MINOR 3)
+L["Drag a window to move it; right-click resets it. Done: %s."] = "창을 끌어 옮기고, 오른쪽 클릭으로 제자리. 끝나면: %s."
+L["Without Daylight UI, Glowey's addons run on their own: settings here, windows in this look."] = "Daylight UI 없이 Glowey 애드온이 단독 실행: 설정은 여기, 창은 이 모양."
+L["The addons' own text. Spell and item names stay in the game's language. Takes a reload."] = "애드온 자체 텍스트. 주문과 아이템 이름은 게임 언어 그대로. 다시 불러오면 적용."
+L["The look of every Glowey window."] = "모든 Glowey 창의 모양."
+L["Polestar: follows the look picked in Polestar's settings."] = "Polestar: Polestar 설정에서 고른 모양을 따릅니다."
+L["Lit edges, switches and headings."] = "빛나는 테두리, 스위치, 제목."
+L["Opens these settings. Drag it along the map's edge to move it."] = "이 설정을 엽니다. 지도 가장자리를 따라 끌어 옮깁니다."
+L["A handle on each movable window: drag to move, right-click to reset. Same as /glowey unlock."] = "옮길 수 있는 창마다 손잡이: 끌어서 옮기고, 오른쪽 클릭으로 제자리. /glowey unlock과 같음."
+L["Its settings are in %s (/glowey)."] = "설정은 %s(/glowey)에 있습니다."
+L["What it takes over (%s in its options undoes it):"] = "가져가는 기능 (옵션의 %s(으)로 되돌림):"
+L["From the first step."] = "첫 단계부터."
+L["Changes in recent versions."] = "최근 버전 변경 사항."
+L["Restores what this plugin took over."] = "이 플러그인이 가져간 기능을 복원합니다."

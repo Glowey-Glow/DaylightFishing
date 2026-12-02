@@ -309,3 +309,18 @@ L["A fight ends Fishing Mode: turn it on again after."] = "Бой заверша
 L["Key, sound and the Fishing Mode macro are in the settings. %s there replays this tour."] = "Клавиша, звук и макрос режима рыбалки — в настройках. «%s» там покажет тур снова."
 L["Find them in Glowey's settings: %s."] = "Они в настройках Glowey: %s."
 L["Find them in Daylight UI's options: %s."] = "Они в настройках Daylight UI: %s."
+
+-- 2026-12-02 concise pass: GloweyLib's reworded lines (Host.lua MINOR 16, Guide.lua MINOR 3)
+L["Drag a window to move it; right-click resets it. Done: %s."] = "Перетащите окно, чтобы переместить; правый щелчок — на место. Готово: %s."
+L["Without Daylight UI, Glowey's addons run on their own: settings here, windows in this look."] = "Без Daylight UI аддоны Glowey работают сами: настройки здесь, окна в этом стиле."
+L["The addons' own text. Spell and item names stay in the game's language. Takes a reload."] = "Собственные тексты аддонов. Названия заклинаний и предметов — на языке игры. После перезагрузки."
+L["The look of every Glowey window."] = "Вид всех окон Glowey."
+L["Polestar: follows the look picked in Polestar's settings."] = "Polestar: стиль из настроек Polestar."
+L["Lit edges, switches and headings."] = "Светящиеся края, переключатели и заголовки."
+L["Opens these settings. Drag it along the map's edge to move it."] = "Открывает эти настройки. Перетащите вдоль края карты, чтобы переместить."
+L["A handle on each movable window: drag to move, right-click to reset. Same as /glowey unlock."] = "Маркер на каждом перемещаемом окне: перетащите, правый щелчок — на место. То же, что /glowey unlock."
+L["Its settings are in %s (/glowey)."] = "Его настройки — в окне %s (/glowey)."
+L["What it takes over (%s in its options undoes it):"] = "Что он берёт на себя (отменяет %s в его настройках):"
+L["From the first step."] = "С первого шага."
+L["Changes in recent versions."] = "Изменения в последних версиях."
+L["Restores what this plugin took over."] = "Восстанавливает то, что взял на себя этот плагин."
