@@ -56,7 +56,7 @@ ns.GuideSpec = {
 		end
 		return false
 	end,
-	intro = L["Fishing Mode puts your pole on, sets the sound for fishing and gives you one key to cast and hook. Turn it on from the Glowey's Fishing data text or /fish."],
+	intro = L["Fishing Mode puts your pole on, sets the sound for fishing and gives you one key to cast and hook. Turn it on from the Fishing Mode data text or /fish."],
 	takes = function()
 		return {
 			L["Your weapons, while Fishing Mode is on: your best fishing pole goes on, and your weapons come back when it ends."],
@@ -72,6 +72,16 @@ ns.GuideSpec = {
 }
 Guide.Setup(ns.GuideSpec)
 
+-- Where the settings are in Daylight UI's options: with two or more of Glowey's plugins, their pages
+-- fold under one "Glowey's" entry on the rail (GloweyLib Hub.lua), else "Fishing" is its own entry.
+local function SettingsPath()
+	local Hub = ns.Hub
+	if Hub and Hub.Active and Hub.Active(ns.DUI) then return L["Plugins > Glowey's > Fishing"] end
+	return L["Plugins > Fishing"]
+end
+
+-- Each step's "key": the one thing to do or remember, drawn under the text in its own band
+-- (Guide.lua). The text around it doesn't say it again.
 Guide.AddTour("fishing", {
 	-- (The menu shows for the tour even with Fishing Mode off, and goes again after.)
 	start = function() local F = Fishing() if F and F.TourPreview then F.TourPreview(true) end end,
@@ -80,13 +90,18 @@ Guide.AddTour("fishing", {
 	{ title = L["Fishing Mode"],
 	  text = function()
 		if Active() then
-			return string.format(L["This is Fishing Mode: your pole is in hand and the sound is set for fishing. Turn it off with the X, the data text or %s, and your weapons go back on."], Pop("/fish"))
+			return L["This is Fishing Mode: your pole is in hand and the sound is set for fishing. When it ends, your weapons go back on."]
 		end
-		return string.format(L["Turn Fishing Mode on from the Glowey's Fishing data text, %s or the Fishing Mode macro: your pole goes on and this menu shows under your character."], Pop("/fish"))
+		return L["Turn Fishing Mode on from the Fishing Mode data text or the Fishing Mode macro: your pole goes on and this menu shows under your character."]
+	  end,
+	  key = function()
+		if Active() then return L["Turn Fishing Mode off with the X, the data text or /fish."] end
+		return L["Type /fish to turn Fishing Mode on or off."]
 	  end,
 	  part = function() local menu = Parts() return menu end },
 	{ title = L["Baits"],
-	  text = L["Click a bait to put it on your pole. The time it has left shows at the top right of the menu."],
+	  text = L["The time a bait has left shows at the top right of the menu. Put Best Bait On, in the game's Key Bindings (AddOns), does it with one key."],
+	  key = L["Click a bait to put it on your fishing pole."],
 	  part = function()
 		local menu, baits = Parts()
 		if #baits > 0 then return baits end
@@ -95,12 +110,19 @@ Guide.AddTour("fishing", {
 	{ title = L["One Key"],
 	  text = function()
 		local _, _, _, key = Parts()
-		if key and Active() then
-			return string.format(L["%s casts. When the bobber splashes, press it again to hook the fish. Try it now: the tour goes on once you cast."], Pop(key))
-		elseif key then
-			return string.format(L["While Fishing Mode is on, %s casts. When the bobber splashes, press it again to hook the fish."], Pop(key))
+		if key then
+			return L["When the bobber splashes, press the same key again to hook the fish."]
 		end
-		return string.format(L["Click this button to cast, or pick one key for it with %s in the options."], Pop(L["Set Fishing Key"]))
+		return L["Click this button to cast."]
+	  end,
+	  key = function()
+		local _, _, _, key = Parts()
+		if key and Active() then
+			return string.format(L["Press %s to cast: the tour goes on once you do."], key)
+		elseif key then
+			return string.format(L["While Fishing Mode is on, %s casts."], key)
+		end
+		return L["Pick one key to cast and hook with Set Fishing Key in the options."]
 	  end,
 	  -- (Trying it only with Fishing Mode on: the pole in hand and the key bound.)
 	  through = Active,
@@ -113,17 +135,20 @@ Guide.AddTour("fishing", {
 	  end,
 	  part = function() local _, _, cast = Parts() return cast end },
 	{ title = L["Skill and Catch"],
-	  text = L["The bar on top shows your fishing skill: click it to see where to train next. Your catch this session is counted at the bottom: click it for the list."],
+	  text = L["The bar on top shows your fishing skill, and the count at the bottom your catch this session."],
+	  key = L["Click either one: where to train next, or the list of your catch."],
 	  part = function() local menu = Parts() return menu end },
 	{ title = L["Fights"],
-	  text = L["A fight ends Fishing Mode at once and your weapons go back on, shield and all. Turn it on again once the fight is over."] },
+	  text = L["Your weapons go back on at once, shield and all."],
+	  key = L["A fight ends Fishing Mode: turn it on again once the fight is over."] },
 	{ title = L["Settings"],
 	  text = function()
+		return string.format(L["Your key, the sound and a Fishing Mode macro are all in the settings. %s there shows this tour again."], Pop(L["Retake Tour"]))
+	  end,
+	  key = function()
 		if ns.standalone then
-			return string.format(L["Your key, the sound and a Fishing Mode macro are in Glowey's settings: %s. %s there shows this tour again."],
-				Pop("/glowey"), Pop(L["Retake Tour"]))
+			return string.format(L["Find them in Glowey's settings: %s."], "/glowey")
 		end
-		return string.format(L["Your key, the sound and a Fishing Mode macro are in Daylight UI's options: %s. %s there shows this tour again."],
-			Pop(L["Plugins > Fishing"]), Pop(L["Retake Tour"]))
+		return string.format(L["Find them in Daylight UI's options: %s."], SettingsPath())
 	  end },
 } })

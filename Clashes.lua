@@ -26,6 +26,8 @@ Clash.Declare(ADDON, {
 	status = function() return "both" end,
 	frames = { "DaylightFishingMenu", "DaylightFishingCatch" },
 	slash = { "GLOWEYFISH" },
+	-- (Key Bindings > AddOns: Bindings.xml.)
+	bindings = { "GLOWEYFISHING_TOGGLE", "CLICK DaylightFishingBait:LeftButton" },
 	-- The same key for both: each would cast and hook on it.
 	check = function()
 		if not Loaded("ForeverFishing") then return nil end

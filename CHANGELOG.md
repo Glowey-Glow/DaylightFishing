@@ -1,5 +1,17 @@
 # Glowey's Fishing
 
+## Pilot (not released)
+- One name for each thing: the data text is "Fishing Mode" everywhere (the welcome and the tour said "Glowey's Fishing data text"); the catch is "This Session's Catch" everywhere (the catch list was "Catch This Session", the tooltips "Fish Caught"); the menu's count reads "3 catches" (was "Caught 3").
+- The data text's tooltip says each thing once: no second "Fishing Mode" title under Daylight UI's own (the title is only added on a bar that starts with an empty tooltip); then Status | On (green) or Off, Fishing Key | Space, Bait on the Pole | 9:41, and "This Session's Catch" with Catches | 3. The menu count's tooltip no longer repeats the count beside it.
+- Tour, step 6: the settings path is "Plugins > Glowey's > Fishing" when Glowey's plugins are folded under one "Glowey's" entry, "Plugins > Fishing" when Fishing is alone, /glowey without Daylight UI.
+- Every tour step has its key point (the one thing to do or remember) in its own band under the text, and the text around it no longer says it twice. Step 2 names the new Put Best Bait On key.
+- Settings: short button words (Turn On / Turn Off, Make, the fishing key's name, Clear); Set Fishing Key's tooltip is one line; "Move the Menu" (Unlock / Lock) instead of "/dui unlock" in the text (which was wrong without Daylight UI); the menu shows while frames are unlocked so it can be dragged; "Catch Popup" is now "Show Each Catch" under Fishing Menu; "Soft Interact" is now "Hook Without Clicking the Bobber"; the controller sentence is said once, on the For Controller Only card.
+- The skill bar's tooltip says Buy, Do the quest, Get it at, Use it at, Train it at.
+- A small chevron after "Fishing Skill" and after the catch count: both open something (the trainer box, the catch list).
+- Chat: the Forever Fishing line shows only when both addons use the same key, and names it; "Not in a fight." is now "Fishing Mode can't turn on during a fight."
+- New key bindings (Key Bindings > AddOns > Glowey's Fishing): Turn Fishing Mode On or Off, and Put Best Bait On (puts the best bait in your bags on the pole; works with a controller button too). The bait it uses wears the bound key in its corner and a blue ring. Pressed with Fishing Mode off, no bait, or in a fight, it says why in the chat. Set Fishing Key warns when the toggle's key is the same key.
+- The bait time on the menu reads "Bait: 10 min" and is drawn once a minute (one timer), instead of every frame while bait is on; the last minute is in the warning color.
+
 ## 1.11.0
 - Hide Daylight UI's Fishing Water: while Fishing Mode runs, Daylight UI's own Fishing water switch (Quality of Life) is turned off for the while through its plugin API and put back as Fishing Mode ends (also at logout, or if you flip it yourself meanwhile), instead of the water being made see-through. The splash on a catch goes with it.
 - Needs Daylight UI with API 1.7 or later when Daylight UI is installed; with an older one Fishing stays off with one line in chat. Without Daylight UI nothing changes.

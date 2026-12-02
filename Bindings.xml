@@ -1,0 +1,7 @@
+<Bindings>
+	<Binding name="GLOWEYFISHING_TOGGLE" header="GLOWEYFISHING" category="ADDONS">
+		DaylightFishing.Toggle()
+	</Binding>
+	<Binding name="CLICK DaylightFishingBait:LeftButton" category="ADDONS">
+	</Binding>
+</Bindings>
