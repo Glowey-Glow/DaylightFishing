@@ -15,6 +15,7 @@ globals = {
 
 -- The WoW client's API, frames and constants this addon reads.
 read_globals = {
+	"C_PaperDollInfo", "INVSLOT_MAINHAND", "Constants",
 	"StaticPopup_Show",
 	"UISpecialFrames",
 	"C_AddOns",

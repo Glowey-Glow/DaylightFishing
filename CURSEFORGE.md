@@ -6,14 +6,11 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.12.0
-- **New Key Bindings:** Turn Fishing Mode On or Off, and Put Best Bait On (its bait marked on the menu with the key and a blue ring).
-- **Move the Menu:** unlock and drag the fishing menu from the settings.
-- **Renamed:** Show Each Catch (was Catch Popup), Hook Without Clicking the Bobber (was Soft Interact).
-- **Chevrons** mark what opens more: the trainer box and the catch list.
-- **Bait Timer** in whole minutes, the last minute in the warning color.
-- **Shorter Text:** settings buttons show the state; tooltips say each thing once.
-- **What's New Tour:** after the update, **Start Tour** shows what's new.
+## New in 1.12.1
+- **Baits:** Camper's Lure and "Secret" Bait show in the menu; Put Best Bait On skips a bait the Fishing skill is too low for.
+- **Daylight UI Right-Click Fishing** is off while Fishing Mode runs, back after: no more double presses.
+- **Set Fishing Key:** a fight closes the key box, so every key works in the fight.
+- **Fixed:** the bait time shows on every game setup; the Fishing Mode macro counts 30 character slots.
 
 ---
 

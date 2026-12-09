@@ -102,11 +102,25 @@ me.On("StyleChanged", function() ReskinWindows() end)
 -- The game: the Fishing spell, poles, baits
 -- ---------------------------------------------------------------------------------------------
 
-local FISHING_IDS = { [7620] = true, [131474] = true, [131476] = true }
+-- Fishing's four ranks (Apprentice to Artisan): the client's spells that teach skill line 356,
+-- SpellEffect 118 (Skill) with tiers 1-4. Each one is cast as Fishing.
+local FISHING_IDS = { [7620] = true, [7731] = true, [7732] = true, [18248] = true }
 local POLE_ICON = "Interface\\Icons\\Trade_Fishing"
 
--- The baits a fishing pole takes (the classic ones, best last).
-local BAITS = { 6529, 6530, 6811, 6532, 7307, 6533 }
+-- The baits a fishing pole takes, best last: every item in the client whose use puts a fishing
+-- lure on the pole (ItemXItemEffect -> SpellEffect 54 -> SpellItemEnchantment "Fishing Lure").
+-- bonus: the lure's Fishing bonus; skill: the Fishing skill the item asks for
+-- (ItemSparse.RequiredSkillRank, skill 356).
+local BAITS = {
+	{ id = 6529, bonus = 25, skill = 0 },      -- Shiny Bauble (10 min)
+	{ id = 268880, bonus = 25, skill = 0 },    -- "Secret" Bait (10 min)
+	{ id = 6530, bonus = 50, skill = 50 },     -- Nightcrawlers (10 min)
+	{ id = 6811, bonus = 50, skill = 50 },     -- Aquadynamic Fish Lens (10 min)
+	{ id = 291005, bonus = 60, skill = 50 },   -- Camper's Lure (5 min; spell 1331727, +60)
+	{ id = 6532, bonus = 75, skill = 100 },    -- Bright Baubles (10 min)
+	{ id = 7307, bonus = 75, skill = 100 },    -- Flesh Eating Worm (10 min)
+	{ id = 6533, bonus = 100, skill = 100 },   -- Aquadynamic Fish Attractor (5 min)
+}
 
 local function SpellName(id)
 	if C_Spell and C_Spell.GetSpellName then
@@ -117,12 +131,12 @@ local function SpellName(id)
 end
 
 local function FishingName()
-	return SpellName(7620) or SpellName(131474) or "Fishing"
+	return SpellName(7620) or "Fishing"
 end
 
 local function FishingIcon()
 	if C_Spell and C_Spell.GetSpellTexture then
-		local icon = C_Spell.GetSpellTexture(7620) or C_Spell.GetSpellTexture(131474)
+		local icon = C_Spell.GetSpellTexture(7620)
 		if icon then return icon end
 	end
 	return POLE_ICON
@@ -160,19 +174,42 @@ local function FindPole()
 	return best
 end
 
+-- The baits in your bags, worst first: the ones your Fishing skill is still too low for come
+-- before the rest (the game won't put them on), so the last one is the best you can use.
 local function BaitsInBags()
-	local list = {}
-	for _, id in ipairs(BAITS) do
-		local count = ItemCount(id) or 0
-		if count > 0 then list[#list + 1] = { id = id, count = count } end
+	local skill
+	if GetProfessions and GetProfessionInfo then
+		local _, _, _, fishing = GetProfessions()
+		if fishing then skill = select(3, GetProfessionInfo(fishing)) end
 	end
+	local list, cant = {}, {}
+	for _, bait in ipairs(BAITS) do
+		local count = ItemCount(bait.id) or 0
+		if count > 0 then
+			local into = (type(skill) == "number" and skill < bait.skill) and cant or list
+			into[#into + 1] = { id = bait.id, count = count }
+		end
+	end
+	for i = #cant, 1, -1 do table.insert(list, 1, cant[i]) end
 	return list
 end
 
--- Seconds of bait left on the pole, or nil.
+-- Seconds of bait left on the pole, or nil. (The client's call is
+-- C_PaperDollInfo.GetTemporaryEnchantmentInfo; the GetWeaponEnchantInfo global exists only with
+-- the loadDeprecationFallbacks setting on: Blizzard_Deprecated/Shared/Deprecated_12_1_0.lua.)
 local function BaitLeft()
-	local has, ms = GetWeaponEnchantInfo()
-	if has and ms then return ms / 1000 end
+	local P = C_PaperDollInfo
+	if P and P.GetTemporaryEnchantmentInfo then
+		local ok, info = pcall(P.GetTemporaryEnchantmentInfo, INVSLOT_MAINHAND or 16)
+		if not ok then return nil end
+		local ms = type(info) == "table" and info.remainingTimeMs
+		if type(ms) == "number" and not (issecretvalue and issecretvalue(ms)) then return ms / 1000 end
+		return nil
+	end
+	if GetWeaponEnchantInfo then
+		local has, ms = GetWeaponEnchantInfo()
+		if has and ms then return ms / 1000 end
+	end
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -835,10 +872,27 @@ local function TipFromFaded()
 	if type(a) == "number" and a < 0.05 then GameTooltip:Hide() end
 end
 GameTooltip:HookScript("OnShow", TipFromFaded)
--- A popup or a bag opening while the UI is faded comes out of the fade on the next frame.
-for _, name in ipairs({ "StaticPopup_Show", "OpenAllBags", "ToggleAllBags", "ToggleBackpack", "ToggleBag", "OpenBag" }) do
-	if type(_G[name]) == "function" then _G.hooksecurefunc(name, function() fader.Relift() end) end
+
+-- The game's own announcements (its callback registries: EventRegistry, PopupEventManager), heard
+-- instead of hooking the game's functions. Each callback runs in the game's taint barrier
+-- (CallbackRegistryMixin:TriggerEvent calls it through securecallfunction and RegisterCallback
+-- inserts through SecureInsertEvent: Blizzard_SharedXMLBase CallbackRegistry.lua). Without the
+-- registry (an older client, the offline tests): nothing.
+function fader.Hear(registry, event, fn)
+	if type(registry) == "table" and type(registry.RegisterCallback) == "function" then
+		pcall(registry.RegisterCallback, registry, event, fn, fader)
+	end
 end
+-- A popup or a bag opening while the UI is faded comes out of the fade on the next frame:
+-- a popup as it shows (StaticPopup_OnShow: PopupEventManager "PopupOpened",
+-- Blizzard_StaticPopup StaticPopup.lua), one of the game's bags as it shows
+-- (ContainerFrame_OnShow: "ContainerFrame.OpenBag") and all of them opened at once
+-- ("ContainerFrame.OpenAllBags", also with Daylight UI's bags, which keep the game's out of sight:
+-- Blizzard_UIPanels_Game ContainerFrame.lua). Daylight UI's own bag and bank windows are made at
+-- its login and lifted with the rest as the fade starts (LiftAll).
+fader.Hear(_G.PopupEventManager, "PopupOpened", function() fader.Relift() end)
+fader.Hear(_G.EventRegistry, "ContainerFrame.OpenBag", function() fader.Relift() end)
+fader.Hear(_G.EventRegistry, "ContainerFrame.OpenAllBags", function() fader.Relift() end)
 
 -- UIParent's alpha, DaylightUI's way, so its portraits fade with the rest; else UIParent's own.
 -- DaylightUI 1.9.5+ keeps one alpha per owner (its AFK screen "afk", its NPC scene "npc") and
@@ -918,7 +972,30 @@ end
 -- plugin holds the switch: not asked again until Fishing Mode ends), nil while not held.
 local waterHold
 
+-- DaylightUI's right-click fishing (its Quality of Life module's switch, QoL > fishClick): a right-click
+-- on the world binds the right mouse button to its own cast button for the press
+-- (DaylightUI_QoL\Fishing.lua onMouseDown, SetOverrideBindingClick on BUTTON2). Two fishing systems
+-- then take the same presses while Fishing Mode runs: Fishing Mode owns fishing input, so that switch
+-- is turned off for the while, the same way as the water (me.Override: never saved; API.Off puts the
+-- player's own back as Fishing Mode ends; the player flipping it themself wins). clickHold: as
+-- waterHold.
+local clickHold
+
+local function KeepClick()
+	if active == (clickHold ~= nil) then return end
+	if active then
+		clickHold = false
+		if ns.standalone or type(me.Override) ~= "function" then return end
+		local ok, h = pcall(me.Override, "QoL", "fishClick", false)
+		if ok and h then clickHold = h end
+	else
+		if clickHold then pcall(API.Off, clickHold) end
+		clickHold = nil
+	end
+end
+
 local function KeepWater()
+	KeepClick()
 	local hide = active and Get("hideWater") ~= false
 	if hide == (waterHold ~= nil) then return end
 	if hide then
@@ -977,18 +1054,16 @@ function fader.Relift()
 	fader.relift = true
 	fader.Wake()
 end
--- Typing a chat line holds the UI (with "Keep the chat" off): heard as the box opens and closes.
-do
-	local util = _G.ChatFrameUtil
-	if type(util) == "table" then
-		for _, fn in ipairs({ "ActivateChat", "DeactivateChat" }) do
-			if type(util[fn]) == "function" then _G.hooksecurefunc(util, fn, function() fader.Wake() end) end
-		end
-	end
-	for _, fn in ipairs({ "ChatEdit_ActivateChat", "ChatEdit_DeactivateChat", "JumpOrAscendStart" }) do
-		if type(_G[fn]) == "function" then _G.hooksecurefunc(fn, function() fader.Wake() end) end
-	end
-end
+-- Typing a chat line holds the UI (with "Keep the chat" off): heard as a chat box takes and lets go
+-- of the keyboard, which is what activating and deactivating it does (the game's
+-- "ChatFrame.OnEditBoxFocusGained" / "...FocusLost", Blizzard_ChatFrameBase ChatFrameEditBox.lua;
+-- Daylight UI's chat listens to the same two, DaylightUI_Chat Chat.lua INPUT_EDGES).
+fader.Hear(_G.EventRegistry, "ChatFrame.OnEditBoxFocusGained", function() fader.Wake() end)
+fader.Hear(_G.EventRegistry, "ChatFrame.OnEditBoxFocusLost", function() fader.Wake() end)
+-- A jump: the game has no event or callback for one (JumpOrAscendStart is the binding's own
+-- function, Blizzard_FrameXML Bindings_Camelot.xml), so it's heard as the line it breaks: a channel
+-- ending in the air (UNIT_SPELLCAST_CHANNEL_STOP, below) wakes the watcher, which keeps looking
+-- until you land. Running or falling off a ledge is heard as moving (PLAYER_STARTED_MOVING).
 
 fader:SetScript("OnUpdate", function(_, elapsed)
 	if not Get("fadeUI") and Get("hideWater") == false and fade <= 0 and not liftedOn and not fader.afkHeld then
@@ -1309,6 +1384,7 @@ local function Enter(resuming)
 	ApplySettings()
 	ShowMenu(true)
 	SubMenus.Sync()
+	KeepClick()
 	fader.Wake()
 	UpdateBroker()
 	_G.DaylightFishing.Changed()
@@ -1524,8 +1600,10 @@ function Fishing.MakeMacro()
 		EditMacro(index, MACRO_NAME, icon, MACRO_BODY)
 	else
 		local account, perChar = GetNumMacros()
-		local maxAccount = MAX_ACCOUNT_MACROS or 120
-		local maxChar = MAX_CHARACTER_MACROS or 18
+		-- (Constants.MacroConsts: 120 account, 30 per character, MacroConstantsDocumentation.lua.)
+		local consts = type(Constants) == "table" and type(Constants.MacroConsts) == "table" and Constants.MacroConsts or {}
+		local maxAccount = consts.MAX_ACCOUNT_MACROS or 120
+		local maxChar = consts.MAX_CHARACTER_MACROS or 30
 		if (account or 0) < maxAccount then
 			index = CreateMacro(MACRO_NAME, icon, MACRO_BODY, false)
 		elseif (perChar or 0) < maxChar then
@@ -2859,7 +2937,10 @@ events:SetScript("OnEvent", function(_, event, a, b, c, d)
 			channeling = false
 			BindWhenReleased()
 			if cast then cast.state:SetText(L["Cast"]) end
-			if IsFalling() then castMoved = true end
+			if IsFalling() then
+				castMoved = true
+				fader.Wake()
+			end
 			if not castMoved and resolvedCast ~= castSerial then
 				local serial = castSerial
 				pendingCast = serial
@@ -3076,7 +3157,17 @@ Fishing.SetKey = (function()
 		kb.space:SetPoint("RIGHT", kb.clear, "LEFT", -8, 0)
 		kb.space:SetScript("OnClick", function() SaveFishingKey("SPACE") end)
 		kb:SetScript("OnKeyDown", function(_, key)
-			if key == "ESCAPE" then ShowKeyBox(false) else TakeKey(key) end
+			if key == "ESCAPE" or InCombatLockdown() then ShowKeyBox(false) else TakeKey(key) end
+		end)
+		-- A fight starting with the box open: it closes, so the fight's keys and buttons (moving,
+		-- the action bars) reach the game. (PLAYER_REGEN_DISABLED comes just before the lockdown:
+		-- keyboard and controller are let go too.) It doesn't come back by itself after the fight:
+		-- the next key pressed would be taken as the fishing key.
+		kb:RegisterEvent("PLAYER_REGEN_DISABLED")
+		kb:SetScript("OnEvent", function()
+			if not kb:IsShown() then return end
+			ShowKeyBox(false)
+			Print(L["The fishing key can't be set in a fight."])
 		end)
 		-- A controller button is taken as the key; the one that opens the game menu (Start, by
 		-- default) closes the box, as Escape does.
@@ -3090,6 +3181,7 @@ Fishing.SetKey = (function()
 			NAV[type(k) == "string" and k or fallback] = true
 		end
 		kb:SetScript("OnGamePadButtonDown", function(_, key)
+			if InCombatLockdown() then return ShowKeyBox(false) end
 			if NAV[key] and ns.Pad and ns.Pad.On() then return true end
 			if GetBindingAction and GetBindingAction(key) == "TOGGLEGAMEMENU" then ShowKeyBox(false) else TakeKey(key) end
 		end)

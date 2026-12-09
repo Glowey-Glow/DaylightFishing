@@ -1,5 +1,13 @@
 # Glowey's Fishing
 
+## 1.12.1
+- Baits as the game has them: Camper's Lure (+60) and "Secret" Bait (+25) show in the menu. Put Best Bait On and the marked bait skip a bait the Fishing skill is still too low for (the Aquadynamic Fish Attractor needs 100), so the key no longer tries one the game refuses.
+- The bait time on the menu reads the game's current call, so it shows on every game setup (it used a retired call that some setups don't have).
+- The "Fishing Mode" macro counts 30 character macro slots, as the game has (was 18).
+- Fishing Mode turns off Daylight UI's right-click fishing while it runs, and puts it back as it ends: the two no longer take the same presses.
+- Set Fishing Key: a fight starting with the key box open closes it, so movement, action bars and every other key work in the fight (the box kept every key and controller button until Escape). Chat says the key can't be set in a fight; set it again after.
+- Under the hood: popups, bags and the chat box are heard from the game's own announcements instead of hooks on its functions. A jump that breaks the line still wakes the fade; a jump in place with no line out no longer brings the faded UI back (with Stay Faded While Moving off); moving does.
+
 ## 1.12.0
 - New key bindings (Key Bindings > AddOns > Glowey's Fishing): Turn Fishing Mode On or Off, and Put Best Bait On (puts the best bait in your bags on the pole; a controller button works too). The bait it uses wears the bound key in its corner and a blue ring. Pressed with Fishing Mode off, no bait, or in a fight, it says why in chat. Set Fishing Key warns when the toggle uses the same key.
 - Settings: button words show the state (Turn On / Turn Off, Make, the fishing key's name, Clear); Move the Menu (Unlock / Lock) replaces "/dui unlock" in the text (wrong without Daylight UI), and the menu shows while unlocked so it can be dragged; Catch Popup is now Show Each Catch, under Fishing Menu; Soft Interact is now Hook Without Clicking the Bobber; the controller sentence is said once, on the For Controller Only card.
