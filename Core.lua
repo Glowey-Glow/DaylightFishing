@@ -504,6 +504,11 @@ local function KeyText()
 	return GetBindingText and GetBindingText(key) or key
 end
 
+local CAMP_BUFFS = {
+	{ spell = 1280341, label = "Rack: %d min" },
+	{ spell = 1280342, label = "Hut: %d min" },
+}
+
 local function BuildMenu()
 	if menu then return end
 	menu = CreateFrame("Frame", "DaylightFishingMenu", UIParent)
@@ -685,15 +690,51 @@ local function BuildMenu()
 			menu.lure:SetTextColor(TextColor("OFF"))
 		end
 	end
+	local campLabels, campTimer = {}
+	for i = 1, #CAMP_BUFFS do
+		campLabels[i] = API.Text(menu, "tiny", "RIGHT")
+		campLabels[i]:Hide()
+	end
+	function menu.DrawCampBuffs()
+		if campTimer then campTimer:Cancel() campTimer = nil end
+		if not menu:IsShown() then return end
+		local getAura = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+		local now, nextChange = GetTime(), math.huge
+		local anchor = menu.lure
+		for i = #CAMP_BUFFS, 1, -1 do
+			local buff, label = CAMP_BUFFS[i], campLabels[i]
+			local ok, aura = false, nil
+			if getAura then ok, aura = pcall(getAura, buff.spell) end
+			local expires = ok and not (issecretvalue and issecretvalue(aura)) and aura and aura.expirationTime
+			if not (issecretvalue and issecretvalue(expires)) and type(expires) == "number" and expires > now then
+				local left = expires - now
+				local minutes = math.ceil(left / 60)
+				label:SetText(L[buff.label]:format(minutes))
+				label:SetTextColor(TextColor(minutes <= 1 and "WARN" or "VALUE"))
+				label:ClearAllPoints()
+				label:SetPoint("RIGHT", anchor, "LEFT", -8, 0)
+				label:Show()
+				anchor = label
+				nextChange = math.min(nextChange, left - (minutes - 1) * 60)
+			else
+				label:Hide()
+			end
+		end
+		if nextChange < math.huge then
+			campTimer = C_Timer.NewTimer(nextChange + 0.1, menu.DrawCampBuffs)
+		end
+	end
 	function menu.Wake()
 		if not menu:IsShown() then return end
 		DrawBait()
 		if channeling then menu:SetScript("OnUpdate", BarStep) end
 	end
 	menu:HookScript("OnShow", menu.Wake)
+	menu:HookScript("OnShow", menu.DrawCampBuffs)
 	menu:HookScript("OnHide", function()
 		menu:SetScript("OnUpdate", nil)
 		if baitTimer then baitTimer:Cancel() baitTimer = nil end
+		if campTimer then campTimer:Cancel() campTimer = nil end
 	end)
 	-- (Made after login's looks: GloweyLib Clash.lua is told, so another addon moving it is seen.)
 	if ns.Clash and ns.Clash.HookAll then pcall(ns.Clash.HookAll) end
@@ -3307,7 +3348,7 @@ events:RegisterEvent("CHAT_MSG_SKILL")
 events.fishingOnly = { "BAG_UPDATE_DELAYED", "BAG_OPEN", "UI_ERROR_MESSAGE", "UI_INFO_MESSAGE",
 	"PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "PLAYER_FLAGS_CHANGED", "BANKFRAME_OPENED", "UPDATE_BINDINGS" }
 events.fishingUnit = { "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP",
-	"UNIT_INVENTORY_CHANGED" }
+	"UNIT_INVENTORY_CHANGED", "UNIT_AURA" }
 function events.Fishing(on)
 	for _, e in ipairs(events.fishingOnly) do
 		if on then pcall(events.RegisterEvent, events, e) else pcall(events.UnregisterEvent, events, e) end
@@ -3547,6 +3588,8 @@ events:SetScript("OnEvent", function(_, event, a, b, c, d)
 		fader.Wake()
 	elseif event == "PLAYER_STOPPED_MOVING" then
 		fader.Wake()
+	elseif event == "UNIT_AURA" then
+		if menu and menu.DrawCampBuffs then menu.DrawCampBuffs() end
 	elseif event == "UNIT_INVENTORY_CHANGED" then
 		-- (A bait put on the pole from something kept, a hat: the bait's time shows again.)
 		if menu and menu.Wake then menu.Wake() end
