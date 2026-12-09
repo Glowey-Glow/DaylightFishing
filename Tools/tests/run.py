@@ -16,10 +16,28 @@
 4. Input (test_input.lua), standalone and on the fake Daylight UI: after the fishing key box closes
    (a key, Escape, a controller button, a fight starting) no shown frame keeps keys or controller
    buttons, and the fishing key is bound only while Fishing Mode is on, never changed in a fight.
+6. Open Catches and Clams (test_open.lua), standalone and on the fake Daylight UI: the menu's and
+   the window's Open buttons, the key binding, fights, the settings' rows.
+7. Bait to Use (test_baitpick.lua), standalone and on the fake Daylight UI: the pick, its fall
+   back to the best bait (not in bags, not worn, skill too low), Best (Auto), the worn-only fishing
+   hat, a fight, the choices, the row;
+   on the real Daylight UI (test_baitpick_dui.lua): the row and Daylight UI's read of its choices.
 5. Game hooks (test_hooks.lua), standalone and on the fake Daylight UI: no hooksecurefunc on the
    game's functions or tables; a popup, a bag, all bags, a chat box opening or closing, and a cast
    broken by a jump each wake the fade watcher while Fishing Mode is on (heard on the game's
    EventRegistry / PopupEventManager, as the client announces them).
+8. In hat_world.lua's small world (gear slots, one bag, equipping, fights, Fishing's rank and bonus),
+   standalone and on the fake Daylight UI: Wear Fishing Hat (test_hat.lua; across a /reload and a
+   disconnect: check_hat_reload, test_hat_reload.lua), the skill row's boosted number
+   (test_skillboost.lua; its fit: check_skill_fit), the bait pick (test_baitmenu.lua) and Auto
+   Reapply (test_reapply.lua); their rows on the real Daylight UI (test_hat_dui.lua).
+9. Fishing food (test_food.lua), in the same world: the food list from the client's data, the Food
+   button (left-click eats, right-click picks), Auto Eat and its order with Auto Reapply, the
+   comet, the timer bars under the Food button and the selected bait; its rows on the real
+   Daylight UI (test_food_dui.lua).
+10. The key rows (test_keys.lua), standalone and on the fake Daylight UI: Open Catch and Apply Bait
+   set from the options in the fishing key's box (the game's bindings stood in for); their rows on
+   the real Daylight UI (test_keys_dui.lua), with the plugin's needs (API 1.9).
 Exit code 0: all green.
 """
 import io, os, re, sys
@@ -28,7 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 HARNESS = os.environ.get("GLOWEY_HARNESS", r"E:\daylight\standalone-harness")
 LOCALES = ["deDE", "esES", "frFR", "koKR", "ruRU", "zhCN"]
-OWN = ["FishingGuide.lua", "Core.lua", "Clashes.lua"]
+OWN = ["FishingGuide.lua", "Food.lua", "Core.lua", "Open.lua", "Clashes.lua"]
 
 
 def text(p):
@@ -110,6 +128,27 @@ ChatEdit_ActivateChat = function(box) EventRegistry:TriggerEvent("ChatFrame.OnEd
 ChatEdit_DeactivateChat = function(box) EventRegistry:TriggerEvent("ChatFrame.OnEditBoxFocusLost", box) end
 ChatFrameUtil = { ActivateChat = ChatEdit_ActivateChat, DeactivateChat = ChatEdit_DeactivateChat }
 JumpOrAscendStart = function() end
+-- The game's secure item button (Blizzard_FrameXML SecureTemplates.lua SECURE_ACTIONS.item: an item
+-- that isn't equippable goes to SecureCmdUseItem, which without a bag and slot calls
+-- C_Item.UseItemByName(item)): each use is recorded in USED (test_open.lua).
+USED = {}
+C_Item.UseItemByName = function(name) USED[#USED + 1] = name end
+do
+	local secure = SecureAction
+	SecureAction = function(s, btn)
+		local a = s.__attr or {}
+		local n = (btn == "RightButton" and "2") or (btn == "MiddleButton" and "3") or "1"
+		local kind = a["type" .. n]
+		if kind == nil then kind = a.type end
+		if kind == "item" then
+			local item = a["item" .. n]
+			if item == nil then item = a.item end
+			if item then C_Item.UseItemByName(item) end
+			return
+		end
+		return secure(s, btn)
+	end
+end
 -- Who hooks what (HOOKS[i] = { target, method, file }) and which file made each frame (MADE_BY).
 HOOKS, MADE_BY = {}, setmetatable({}, { __mode = "k" })
 do
@@ -137,7 +176,7 @@ end
 """
 
 
-def check_tour(mode, test="test_whatsnew.lua", label="tour"):
+def check_tour(mode, test="test_whatsnew.lua", label="tour", pre=None, saved=None):
     import lupa.lua51 as l51
     name, files = toc_files()
     L = l51.LuaRuntime(unpack_returned_tuples=True)
@@ -150,6 +189,12 @@ def check_tour(mode, test="test_whatsnew.lua", label="tour"):
         comp(text(os.path.join(HARNESS, "fakedui.lua")), "@fakedui.lua")()
         L.execute("_G[ADDON_NAME .. 'Settings'] = { from = 'standalone', values = { updateCheck = false } }")
     L.execute(STUBS)
+    # (A world of its own before the addon loads: hat_world.lua; saved: the saved variables and the
+    # world as a /reload finds them, Lua source from check_hat_reload.)
+    if saved:
+        L.execute(saved)
+    if pre:
+        comp(text(os.path.join(HERE, pre)), "@" + pre)()
     ns = L.eval("{}")
     call = L.eval("function(f, a, ns) local ok, e = pcall(f, a, ns) if not ok then ERRORS[#ERRORS+1] = 'load: ' .. tostring(e) end end")
     for f in files:
@@ -165,6 +210,8 @@ def check_tour(mode, test="test_whatsnew.lua", label="tour"):
     """)
     loaded = len(list(g.ERRORS.values()))
     fails, report = comp(text(os.path.join(HERE, test)), "@" + test)()
+    if hasattr(fails, "values") and g.SAVED_OUT:
+        check_tour.saved_out = str(g.SAVED_OUT)
     fails = list(fails.values())
     errs = list(g.ERRORS.values())
     for e in errs:
@@ -222,23 +269,136 @@ def check_real_dui():
     loaderr = list(g.LOADERR.values())
     if loaderr:
         return ["real Daylight UI: files failed to load: " + "; ".join(loaderr)]
-    report = str(comp(text(os.path.join(HERE, "test_whatsnew_dui.lua")), "@test_whatsnew_dui.lua")())
-    lines = report.splitlines()
-    summary = next((x for x in lines if re.match(r"^(PASS|FAIL): ", x)), "FAIL: no summary")
-    other = next((x for x in lines if x.startswith("other errors: ")), "other errors: ?")
-    print("tour [real Daylight UI]: %s, %s" % (summary, other))
-    if summary.startswith("PASS") and other == "other errors: 0":
+    out = []
+    for test, label in (("test_whatsnew_dui.lua", "tour"), ("test_open_dui.lua", "open"), ("test_baitpick_dui.lua", "bait to use"), ("test_sound_dui.lua", "sound"), ("test_hat_dui.lua", "wear fishing hat, auto reapply"), ("test_food_dui.lua", "food"),
+                        ("test_keys_dui.lua", "key rows")):
+        report = str(comp(text(os.path.join(HERE, test)), "@" + test)())
+        lines = report.splitlines()
+        summary = next((x for x in lines if re.match(r"^(PASS|FAIL): ", x)), "FAIL: no summary")
+        other = next((x for x in lines if x.startswith("other errors: ")), "other errors: ?")
+        print("%s [real Daylight UI]: %s, %s" % (label, summary, other))
+        if not (summary.startswith("PASS") and other == "other errors: 0"):
+            out.append("real Daylight UI (%s): %s" % (test, report))
+    return out
+
+
+# Bait to Use's closed box (Daylight UI Options/Widgets.lua: a 150 px box, 12 + 30 px of it edge and
+# arrow, so 108 px of text, at body size 13, Style.lua SIZE.body), every choice of ours in every
+# language: Best (Auto) and each bait's short form (Core.lua BaitChoices; a game name is measured in
+# the game as it shows). Fonts as Options/Theme.lua BodyFont picks them: the general font (Expressway,
+# Daylight UI's default) in Latin languages, Arial Narrow in the others (measured in Arial, wider:
+# Arial Narrow isn't on this machine), and the Korean / Chinese letters in Malgun Gothic / Microsoft
+# YaHei for the game's own fonts.
+FIT_KEYS = ["Best (Auto)", "Shiny Bauble", "Secret Bait", "Nightcrawlers", "Fish Lens", "Camper's Lure",
+            "Bright Baubles", "Flesh Eating Worm", "Fish Attractor", "Fishing Hat",
+            # (Food to Use, Food.lua: the same box.)
+            "Frenzy Delight", "Fillet of Frenzy", "Whisker Catfish", "Rockscale Cod", "Spinefin Halibut",
+            "Filet of Redgill"]
+FIT_ROOM = 108
+
+
+def check_fit():
+    try:
+        from PIL import ImageFont
+    except ImportError:
+        print("bait to use [fit]: SKIP (no Pillow)")
         return []
-    return ["real Daylight UI: " + report]
+    expressway = os.path.join(ADDONS, "DaylightUI", "Media", "fonts", "ExpresswayFree.ttf")
+    win = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+    fonts = {"latin": expressway, "ruRU": os.path.join(win, "arial.ttf"),
+             "koKR": os.path.join(win, "malgun.ttf"), "zhCN": os.path.join(win, "msyh.ttc")}
+    for k, f in fonts.items():
+        if not os.path.exists(f):
+            print("bait to use [fit]: SKIP (no font %s)" % f)
+            return []
+    fails, widest = [], (0, "")
+    for loc in ["enUS"] + LOCALES:
+        have = {} if loc == "enUS" else dict(LINE.findall(text(os.path.join(REPO, "Locales", loc + ".lua"))))
+        font = ImageFont.truetype(fonts.get(loc, fonts["latin"]), 13)
+        for k in FIT_KEYS:
+            if loc != "enUS" and k not in have:
+                fails.append("fit %s: no line for %r" % (loc, k))
+                continue
+            word = have.get(k, k)
+            w = font.getlength(word)
+            widest = max(widest, (w, "%s %a" % (loc, word)))
+            if w > FIT_ROOM:
+                fails.append("fit %s: %a is %.0f px, the box holds %d" % (loc, word, w, FIT_ROOM))
+    print("bait to use [fit]: %d languages, widest %.0f px (%s), %d too wide" % (len(LOCALES) + 1, widest[0], widest[1], len(fails)))
+    return fails
+
+
+def check_hat_reload(mode):
+    """Wear Fishing Hat across a /reload and a disconnect (test_hat_reload.lua): the first run puts
+    the hat on in Fishing Mode and hands back its saved variables and world (SAVED_OUT); a second
+    run loads the addon fresh on them, as the game does after a /reload, and checks the helmet comes
+    back when Fishing Mode ends (or at login, when Fishing Mode didn't come back)."""
+    check_tour.saved_out = None
+    fails = check_tour(mode, "test_hat_reload.lua", "hat reload (before)", "hat_world.lua", "PHASE = 'before'")
+    saved = getattr(check_tour, "saved_out", None)
+    if not saved:
+        return fails + ["hat reload [%s]: the first run handed back no saved variables" % mode]
+    for phase in ("reload", "disconnect"):
+        fails += check_tour(mode, "test_hat_reload.lua", "hat reload (%s)" % phase, "hat_world.lua",
+                            saved + "\nPHASE = '%s'" % phase
+                            # (A disconnect with the pole put away: Fishing Mode doesn't come back.)
+                            + ("\nWORLD.inv[16] = nil WORLD.bags[0][15] = 6256" if phase == "disconnect" else ""))
+    return fails
+
+
+# The skill row on the fishing menu (Core.lua UpdateSkill): "Fishing Skill" (or "Maximum Fishing
+# Trained") and its chevron on the left, "300 / 300 (400)" on the right (the widest the numbers get),
+# tiny text (Style.lua SIZE.tiny = 10) in the fonts check_fit uses. The menu is at least WIDTH 300:
+# the left label from PAD 10, the chevron 4 + 8 px after it, the right text ending at 300 - 10 - 20.
+def check_skill_fit():
+    try:
+        from PIL import ImageFont
+    except ImportError:
+        print("skill row [fit]: SKIP (no Pillow)")
+        return []
+    expressway = os.path.join(ADDONS, "DaylightUI", "Media", "fonts", "ExpresswayFree.ttf")
+    win = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+    fonts = {"latin": expressway, "ruRU": os.path.join(win, "arial.ttf"),
+             "koKR": os.path.join(win, "malgun.ttf"), "zhCN": os.path.join(win, "msyh.ttc")}
+    for f in fonts.values():
+        if not os.path.exists(f):
+            print("skill row [fit]: SKIP (no font %s)" % f)
+            return []
+    fails, tightest = [], (999, "")
+    room = 300 - 10 - 20 - 10
+    for loc in ["enUS"] + LOCALES:
+        have = {} if loc == "enUS" else dict(LINE.findall(text(os.path.join(REPO, "Locales", loc + ".lua"))))
+        font = ImageFont.truetype(fonts.get(loc, fonts["latin"]), 10)
+        right = font.getlength("300 / 300 (400)")
+        for k in ("Fishing Skill", "Maximum Fishing Trained"):
+            left = font.getlength(have.get(k, k)) + 4 + 8
+            spare = room - left - right
+            tightest = min(tightest, (spare, "%s %a" % (loc, have.get(k, k))))
+            if spare < 8:
+                fails.append("skill row %s: %a and the numbers leave %.0f px" % (loc, have.get(k, k), spare))
+    print("skill row [fit]: %d languages, tightest %.0f px spare (%s), %d too tight" % (len(LOCALES) + 1, tightest[0], tightest[1], len(fails)))
+    return fails
 
 
 def main():
     fails = check_locales()
+    fails += check_fit()
+    fails += check_skill_fit()
     for mode in ("standalone", "dui"):
         fails += check_tour(mode)
         fails += check_tour(mode, "test_input.lua", "input")
         fails += check_tour(mode, "test_baits.lua", "baits")
         fails += check_tour(mode, "test_hooks.lua", "hooks")
+        fails += check_tour(mode, "test_open.lua", "open")
+        fails += check_tour(mode, "test_baitpick.lua", "bait to use")
+        fails += check_tour(mode, "test_sound.lua", "sound")
+        fails += check_tour(mode, "test_hat.lua", "wear fishing hat", "hat_world.lua")
+        fails += check_hat_reload(mode)
+        fails += check_tour(mode, "test_skillboost.lua", "skill boost", "hat_world.lua")
+        fails += check_tour(mode, "test_baitmenu.lua", "bait pick", "hat_world.lua")
+        fails += check_tour(mode, "test_reapply.lua", "auto reapply", "hat_world.lua")
+        fails += check_tour(mode, "test_food.lua", "food", "hat_world.lua")
+        fails += check_tour(mode, "test_keys.lua", "key rows")
     fails += check_real_dui()
     for f in fails:
         print("FAIL", f)

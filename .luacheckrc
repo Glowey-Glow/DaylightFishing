@@ -16,6 +16,7 @@ globals = {
 -- The WoW client's API, frames and constants this addon reads.
 read_globals = {
 	"C_PaperDollInfo", "INVSLOT_MAINHAND", "Constants",
+	"C_UnitAuras", "C_DurationUtil",
 	"StaticPopup_Show",
 	"UISpecialFrames",
 	"C_AddOns",
@@ -43,7 +44,8 @@ read_globals = {
 	"GOLD_AMOUNT_SYMBOL",
 	"GameTooltip",
 	"WorldFrame",
-	"GetBindingText", "GetBindingAction", "GetBindingKey",
+	"GetBindingText", "GetBindingAction", "GetBindingKey", "GetBindingName", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
+	"CreateKeyChordStringUsingMetaKeyState", "IsAltKeyDown", "IsControlKeyDown",
 	"GetCVar",
 	"GetFileIDFromPath",
 	"GetInventoryItemID",
@@ -79,6 +81,7 @@ read_globals = {
 	"NUM_BAG_SLOTS",
 	"GetCursorInfo",
 	"PickupInventoryItem",
+	"PutItemInBackpack", "PutItemInBag", "CONTAINER_BAG_OFFSET", "UnitAffectingCombat",
 	"ClearCursor",
 	"NUM_CHAT_WINDOWS",
 	"PickupMacro",

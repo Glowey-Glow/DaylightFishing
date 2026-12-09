@@ -31,7 +31,11 @@ local DEFAULTS = {
 	autoMode = true,
 	equipPole = true,
 	restoreWeapons = true,
+	wearHat = true,         -- Wear Fishing Hat (Hat.Wear / Hat.Restore)
 	sound = true,
+	setSfx = true,
+	setMusic = true,
+	setAmbience = true,
 	sfxVolume = 1,
 	musicVolume = 0,
 	ambienceVolume = 0.2,
@@ -52,6 +56,12 @@ local DEFAULTS = {
 	opacity = 0.85,
 	padCatchList = false,
 	padTrainerBox = false,
+	openCatches = true,     -- Open Catches and Clams (Open.lua)
+	openPrompt = false,     -- its window while Fishing Mode is off
+	baitToUse = "auto",     -- Bait to Use: "auto" (the best usable) or a bait's item ID
+	autoReapply = false,    -- Auto Reapply (Fishing.SyncCast): the next cast press puts the bait back on
+	foodToUse = "auto",     -- Food to Use (Food.lua): "auto" (the best usable) or a food's item ID
+	autoEat = false,        -- Auto Eat (Food.CastStep): with Well Fed gone, the next cast press eats
 }
 
 -- Read once and kept until a setting of ours changes (GloweyLib's Settings.lua): the quiet screen
@@ -108,18 +118,24 @@ local FISHING_IDS = { [7620] = true, [7731] = true, [7732] = true, [18248] = tru
 local POLE_ICON = "Interface\\Icons\\Trade_Fishing"
 
 -- The baits a fishing pole takes, best last: every item in the client whose use puts a fishing
--- lure on the pole (ItemXItemEffect -> SpellEffect 54 -> SpellItemEnchantment "Fishing Lure").
+-- lure on the pole (ItemXItemEffect -> ItemEffect -> SpellEffect 54 -> SpellItemEnchantment
+-- 263-266 / 8773 "Fishing Lure"; build 1.60.1.71309).
 -- bonus: the lure's Fishing bonus; skill: the Fishing skill the item asks for
--- (ItemSparse.RequiredSkillRank, skill 356).
+-- (ItemSparse.RequiredSkillRank, skill 356); worn: the gear slot it works from (used there with
+-- "/use <slot>", never from the bags: a use from the bags would put it on in place of the helmet).
+-- min: the lure's minutes on the pole (SpellItemEnchantment.Duration: 263-265 600 s, 266 and 8773 300 s).
 local BAITS = {
-	{ id = 6529, bonus = 25, skill = 0 },      -- Shiny Bauble (10 min)
-	{ id = 268880, bonus = 25, skill = 0 },    -- "Secret" Bait (10 min)
-	{ id = 6530, bonus = 50, skill = 50 },     -- Nightcrawlers (10 min)
-	{ id = 6811, bonus = 50, skill = 50 },     -- Aquadynamic Fish Lens (10 min)
-	{ id = 291005, bonus = 60, skill = 50 },   -- Camper's Lure (5 min; spell 1331727, +60)
-	{ id = 6532, bonus = 75, skill = 100 },    -- Bright Baubles (10 min)
-	{ id = 7307, bonus = 75, skill = 100 },    -- Flesh Eating Worm (10 min)
-	{ id = 6533, bonus = 100, skill = 100 },   -- Aquadynamic Fish Attractor (5 min)
+	{ id = 6529, bonus = 25, skill = 0, min = 10 },      -- Shiny Bauble
+	{ id = 268880, bonus = 25, skill = 0, min = 10 },    -- "Secret" Bait
+	-- Wide-Brimmed Fishing Hat: on use, spell 1265220 "Fishing Hat Lure" (enchant 263, +25, 10 min,
+	-- no cooldown); a head piece (InventoryType 1). Free, so before the two +25 baits it ties with.
+	{ id = 259846, bonus = 25, skill = 1, worn = 1, min = 10 },
+	{ id = 6530, bonus = 50, skill = 50, min = 10 },     -- Nightcrawlers
+	{ id = 6811, bonus = 50, skill = 50, min = 10 },     -- Aquadynamic Fish Lens
+	{ id = 291005, bonus = 60, skill = 50, min = 5 },    -- Camper's Lure (spell 1331727, +60)
+	{ id = 6532, bonus = 75, skill = 100, min = 10 },    -- Bright Baubles
+	{ id = 7307, bonus = 75, skill = 100, min = 10 },    -- Flesh Eating Worm
+	{ id = 6533, bonus = 100, skill = 100, min = 5 },    -- Aquadynamic Fish Attractor
 }
 
 local function SpellName(id)
@@ -174,20 +190,53 @@ local function FindPole()
 	return best
 end
 
--- The baits in your bags, worst first: the ones your Fishing skill is still too low for come
--- before the rest (the game won't put them on), so the last one is the best you can use.
-local function BaitsInBags()
-	local skill
+-- The Fishing skill, its cap and the bonus on it now (nil, nil, nil when Fishing isn't learned).
+-- The bonus is the game's rank modifier: every Fishing skill aura (SpellEffect aura 30, misc 356)
+-- added up, worn gear (ItemSparse bonus stat 117 FishingSkill: hats, poles, boots) and the lure on
+-- the pole alike (SpellItemEnchantment 263-266 / 8773 are equip spells 8082-8085 / 1331727, each a
+-- skill aura 30 on 356). The client's own profession book shows it the same way: GetProfessionInfo's
+-- 8th return, rankModifier (Blizzard_ProfessionsBook/Camelot, TRADESKILL_RANK_WITH_MODIFIER).
+local function FishingSkill()
 	if GetProfessions and GetProfessionInfo then
 		local _, _, _, fishing = GetProfessions()
-		if fishing then skill = select(3, GetProfessionInfo(fishing)) end
+		if fishing then
+			local _, _, rank, cap, _, _, _, mod = GetProfessionInfo(fishing)
+			if type(rank) == "number" then return rank, cap, type(mod) == "number" and mod or 0 end
+		end
 	end
+	if GetNumSkillLines and GetSkillLineInfo then
+		local want = FishingName()
+		for i = 1, GetNumSkillLines() do
+			-- (The old call: name, header, expanded, rank, temp points, modifier, max rank.)
+			local name, header, _, rank, _, mod, cap = GetSkillLineInfo(i)
+			if not header and name == want then return rank, cap, type(mod) == "number" and mod or 0 end
+		end
+	end
+end
+
+-- The baits in your bags, worst first: the ones your Fishing skill is still too low for come
+-- before the rest (the game won't put them on), so the last one is the best you can use.
+-- Each: { id, count, cant = true when the skill is too low,
+-- use = what "/use" takes: "item:<id>", or the gear slot for a worn one (SecureCmdItemParse: a lone
+-- number is a gear slot, used with UseInventoryItem; "item:<id>" goes to C_Item.UseItemByName,
+-- which could pick a second one in the bags) }.
+-- A bait that works only worn (the fishing hat) is listed only while it's on: one in the bags
+-- doesn't count (C_Item.GetItemCount counts both).
+local function BaitsInBags()
+	local skill = FishingSkill()
 	local list, cant = {}, {}
 	for _, bait in ipairs(BAITS) do
-		local count = ItemCount(bait.id) or 0
+		local count
+		if bait.worn then
+			count = GetInventoryItemID("player", bait.worn) == bait.id and 1 or 0
+		else
+			count = ItemCount(bait.id) or 0
+		end
 		if count > 0 then
-			local into = (type(skill) == "number" and skill < bait.skill) and cant or list
-			into[#into + 1] = { id = bait.id, count = count }
+			local low = skill ~= nil and skill < bait.skill
+			local into = low and cant or list
+			into[#into + 1] = { id = bait.id, count = count, cant = low or nil,
+				use = bait.worn and tostring(bait.worn) or ("item:" .. bait.id) }
 		end
 	end
 	for i = #cant, 1, -1 do table.insert(list, 1, cant[i]) end
@@ -225,9 +274,10 @@ local function Wanted()
 	if Get("sound") then
 		want.Sound_EnableAllSound = "1"
 		want.Sound_EnableSFX = "1"
-		want.Sound_SFXVolume = tostring(Get("sfxVolume"))
-		want.Sound_MusicVolume = tostring(Get("musicVolume"))
-		want.Sound_AmbienceVolume = tostring(Get("ambienceVolume"))
+		-- (Each sound's own switch: off, Fishing leaves that volume as the game has it.)
+		if Get("setSfx") ~= false then want.Sound_SFXVolume = tostring(Get("sfxVolume")) end
+		if Get("setMusic") ~= false then want.Sound_MusicVolume = tostring(Get("musicVolume")) end
+		if Get("setAmbience") ~= false then want.Sound_AmbienceVolume = tostring(Get("ambienceVolume")) end
 		if Get("backgroundSound") then want.Sound_EnableSoundWhenGameIsInBG = "1" end
 	end
 	if Get("softInteract") then want.SoftTargetInteract = "3" end
@@ -381,14 +431,26 @@ local function BaitButton(i)
 	b = IconButton(nil, menu, SIZE, function(self)
 		if self.itemID then GameTooltip:SetItemByID(self.itemID) end
 		GameTooltip:AddLine(L["Click: put it on the fishing pole."], TextColor("TEXT"))
-		-- (The bait the Put Best Bait On key uses: marked by Fishing.MarkBestBait, below.)
+		GameTooltip:AddLine(L["Right-click: pick the bait to use."], TextColor("TEXT"))
+		if menu and menu.selected == self then
+			GameTooltip:AddLine(L["Shift-right-click: %s on or off."]:format(Pop(L["Auto Reapply"])), TextColor("TEXT"))
+		end
+		-- (The bait the Apply Bait key uses: marked by Fishing.MarkBestBait, below.)
 		if self.keyText and self.keyText:IsShown() then
-			GameTooltip:AddLine(L["Put Best Bait On (%s) uses this one."]:format(self.keyText:GetText() or ""), TextColor("VALUE"))
+			GameTooltip:AddLine(L["Apply Bait (%s) uses this one."]:format(self.keyText:GetText() or ""), TextColor("VALUE"))
+			-- (Bait to Use picked but not taken: said once, here, on the bait used instead.)
+			if self.why == "missing" then
+				GameTooltip:AddLine(L["%s: not in bags, using Best."]:format(Pop(L["Bait to Use"])), TextColor("TEXT"))
+			elseif self.why == "notworn" then
+				GameTooltip:AddLine(L["%s: not worn, using Best."]:format(Pop(L["Bait to Use"])), TextColor("TEXT"))
+			elseif self.why == "skill" then
+				GameTooltip:AddLine(L["%s: Fishing skill too low, using Best."]:format(Pop(L["Bait to Use"])), TextColor("TEXT"))
+			end
 		end
 	end)
 	b.count = API.Text(b.top, "tiny", "RIGHT")
 	b.count:SetPoint("BOTTOMRIGHT", -3, 3)
-	-- The Put Best Bait On key, on the bait it uses: the key in the top left corner and a 2 px ring
+	-- The Apply Bait key, on the bait it uses: the key in the top left corner and a 2 px ring
 	-- in Glowey's Fishing's blue (no glow, nothing moving). Shown by Fishing.MarkBestBait.
 	b.keyText = API.Text(b.top, "tiny", "LEFT")
 	b.keyText:SetPoint("TOPLEFT", 3, -3)
@@ -405,6 +467,20 @@ local function BaitButton(i)
 		t:Hide()
 		b.ring[k] = t
 	end
+	-- Right-click: no secure action (ATTRIBUTE_NOOP "", Blizzard_FrameXML SecureTemplates.lua:22 and
+	-- SecureButton_GetModifiedAttribute: "type2" wins over "type" for the right button), so only a
+	-- left-click uses the bait. The bait pick opens from PostClick, plain code after the click
+	-- (Fishing.OpenBaitPick). Set here, as the button is made: out of a fight (UpdateMenu).
+	b:SetAttribute("type2", "")
+	b:SetScript("PostClick", function(self, button)
+		if button ~= "RightButton" then return end
+		-- (Shift on the selected bait: Auto Reapply on or off. Else the bait pick.)
+		if IsShiftKeyDown() and menu and menu.selected == self then
+			_G.DaylightFishing.ToggleReapply()
+		else
+			_G.DaylightFishing.OpenBaitPick(self)
+		end
+	end)
 	baitButtons[i] = b
 	return b
 end
@@ -590,7 +666,14 @@ local function BuildMenu()
 	local function DrawBait()
 		if baitTimer then baitTimer:Cancel() baitTimer = nil end
 		if not menu:IsShown() then return end
+		-- (The skill's bonus follows the lure: drawn as it goes on (UNIT_INVENTORY_CHANGED, the gear,
+		-- the bags: menu.Wake) and by the timer below, which also fires just past its end.)
+		if UpdateSkill then UpdateSkill() end
+		-- (Auto Reapply follows the lure the same way: on, gone, put back.)
+		if _G.DaylightFishing.SyncCast then _G.DaylightFishing.SyncCast() end
 		local left = BaitLeft()
+		-- (The thin bar under the selected bait, draining with the lure: Food.lua.)
+		if ns.Food then ns.Food.LureBar(menu.selected, left) end
 		if left and left > 0 then
 			local minutes = math.ceil(left / 60)
 			menu.lure:SetText(L["Bait: %d min"]:format(minutes))
@@ -632,17 +715,21 @@ function UpdateMenu(fromBags)
 	end
 	local sig = {}
 	for i, bait in ipairs(baits) do sig[i] = bait.id .. "x" .. bait.count end
-	sig = table.concat(sig, ",") .. "|" .. table.concat(owed, ",")
+	sig = table.concat(sig, ",") .. "|" .. table.concat(owed, ",") .. "|" .. (ns.Open and ns.Open.Sig() or "")
+		.. "|" .. (ns.Food and ns.Food.Sig() or "")
 	if fromBags == true and sig == menu.drawn then return end
 	menu.drawn = sig
 	ns.Host.Rescale(menu)
 	local x = PAD
 	local top = -26 - SKILL_H
+	-- The Food button (Food.lua), first in the row and always there: the baits follow it.
+	if ns.Food then x = ns.Food.Place(menu, x, top - (CAST_SIZE - SIZE) / 2, SIZE, GAP) end
 	for i, bait in ipairs(baits) do
 		local b = BaitButton(i)
 		b.itemID = bait.id
+		b.cant = bait.cant
 		b:SetAttribute("type", "macro")
-		b:SetAttribute("macrotext", "/use item:" .. bait.id .. "\n/use 16")
+		b:SetAttribute("macrotext", "/use " .. bait.use .. "\n/use 16")
 		b.icon:SetTexture(C_Item.GetItemIconByID(bait.id))
 		b.count:SetText(bait.count > 1 and bait.count or "")
 		b:ClearAllPoints()
@@ -651,7 +738,7 @@ function UpdateMenu(fromBags)
 		x = x + SIZE + GAP
 	end
 	for i = #baits + 1, #baitButtons do baitButtons[i]:Hide() end
-	-- (The best bait wears the Put Best Bait On key, when one is bound.)
+	-- (The best bait wears the Apply Bait key, when one is bound.)
 	_G.DaylightFishing.MarkBestBait()
 	if #baits == 0 then
 		menu.empty:ClearAllPoints()
@@ -667,6 +754,18 @@ function UpdateMenu(fromBags)
 	cast:SetAttribute("macrotext", "/cast " .. FishingName())
 	cast.key:SetText(KeyText() or "")
 	cast.state:SetText(channeling and L["Hook"] or L["Cast"])
+	-- (Auto Reapply: with the lure gone, the next press puts the bait on instead.)
+	_G.DaylightFishing.SyncCast()
+	-- Open Catch (Open.lua): right of the cast button while a fished clam, chest or trunk with loot is in
+	-- the bags.
+	do
+		local openButton = ns.Open and ns.Open.MenuButton(menu)
+		if openButton then
+			openButton:ClearAllPoints()
+			openButton:SetPoint("TOPLEFT", menu, "TOPLEFT", x + CAST_SIZE + GAP * 2, top - (CAST_SIZE - SIZE) / 2)
+			x = x + SIZE + GAP * 2
+		end
+	end
 	-- Weapon Swap, at the right: the weapons that go back on when Fishing Mode ends (owed, above).
 	local swapW = 0
 	if #owed > 0 then
@@ -1244,6 +1343,130 @@ function RestoreWeapons()
 	SettleWeapons()
 end
 
+-- Wear Fishing Hat ("wearHat"). The head items in the client that help fishing (build
+-- 1.60.1.71309), best first:
+--   19972 Lucky Fishing Hat, 7996 Worn Fishing Hat: passive Fishing skill (ItemSparse
+--   StatModifier_bonusStat 117 = Enum.BonusStatIndex FishingSkill; +5 each by RandPropPoints, the
+--   Worn one asks level 15);
+--   259846 Wide-Brimmed Fishing Hat: no Fishing stat (Stamina and Spirit only); its one use is an
+--   on-use +25 lure (ItemEffect spell 1265220, enchant 263). Worn only with no passive hat in the
+--   bags.
+-- All three ask Fishing (RequiredSkill 356) and none binds on wearing (Bonding 0 or 1): putting one
+-- on binds nothing new.
+-- char.hat = { was = the head item's link, or false for a bare head }: what Fishing Mode owes back
+-- on the head. Saved as the hat goes on, in the saved variables (a disconnect or /reload still gives
+-- it back). A head item put on by hand (or by a gear set) while Fishing Mode is on becomes the one
+-- owed; one put on with Fishing Mode off settles it: nothing is ever put on over it.
+local Hat = {}
+-- (In a function of its own: its locals don't count toward the file's 200.)
+;(function()
+	local HATS = { { id = 19972, level = 0 }, { id = 7996, level = 15 }, { id = 259846, level = 0 } }
+	local HAT_ID = {}
+	for _, h in ipairs(HATS) do HAT_ID[h.id] = true end
+	Hat.IDS = HAT_ID
+
+	function Hat.On()
+		return HAT_ID[GetInventoryItemID("player", 1) or 0] == true
+	end
+
+	-- (Read as it's called: the game's equip call, C_Item.EquipItemByName or the old global.)
+	local function EquipSlot(item, slot)
+		local f = (C_Item and C_Item.EquipItemByName) or EquipItemByName
+		if f then f(item, slot) end
+	end
+
+	-- In a fight, or about to be: PLAYER_REGEN_DISABLED comes before the lockdown, and armor can't
+	-- change in a fight at all.
+	local function Fighting()
+		if InCombatLockdown() then return true end
+		local c = UnitAffectingCombat and UnitAffectingCombat("player")
+		if issecretvalue and issecretvalue(c) then return true end
+		return c == true
+	end
+
+	-- The best fishing hat in the bags the character can wear, as an item link.
+	local function FindHat()
+		local level = UnitLevel and UnitLevel("player") or 0
+		for _, h in ipairs(HATS) do
+			if level >= h.level then
+				for bag = 0, NUM_BAG_SLOTS or 4 do
+					for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+						if C_Container.GetContainerItemID(bag, slot) == h.id then
+							return C_Container.GetContainerItemLink(bag, slot) or h.id
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- As Fishing Mode starts (out of a fight): with Fishing learned and no fishing hat on, the best
+	-- one in the bags goes on, and the head item it takes the place of is owed.
+	function Hat.Wear()
+		if not char or not Get("wearHat") or Fighting() or Hat.On() or FishingSkill() == nil then return end
+		local hat = FindHat()
+		if not hat then return end
+		char.hat = { was = GetInventoryItemLink("player", 1) or false }
+		EquipSlot(hat, 1)
+	end
+
+	-- A free slot in a plain bag (bag family 0), for a hat coming off a bare head.
+	local function FreeBag()
+		for bag = 0, NUM_BAG_SLOTS or 4 do
+			local free, family = C_Container.GetContainerNumFreeSlots(bag)
+			if (free or 0) > 0 and (family or 0) == 0 then return bag end
+		end
+	end
+
+	-- The owed head item back on, as Fishing Mode ends; in a fight, as it ends. Only while a fishing
+	-- hat is still on the head: anything else there was put on since, and stays. The owed item gone
+	-- (sold, destroyed, in the bank): the hat stays, quietly. A bare head before: the hat goes into
+	-- the bags, or with no room stays on (said once). now: Wear Fishing Hat turned off while Fishing
+	-- Mode is on, so the head item goes back at once.
+	local queued = false
+	function Hat.Restore(now)
+		local w = char and char.hat
+		if (active and not now) or type(w) ~= "table" then return end
+		if Fighting() then
+			if not queued then
+				queued = true
+				later[#later + 1] = function() queued = false Hat.Restore(now) end
+			end
+			return
+		end
+		if not Hat.On() then char.hat = nil return end
+		if w.was then
+			if (ItemCount(w.was) or 0) < 1 then char.hat = nil return end
+			-- (Let go once the head changes: PLAYER_EQUIPMENT_CHANGED, Hat.Changed.)
+			EquipSlot(w.was, 1)
+			return
+		end
+		char.hat = nil
+		if GetCursorInfo() then return end
+		local bag = FreeBag()
+		if not bag then
+			Print(L["No bag space: the fishing hat stays on."])
+			return
+		end
+		-- (The game's own way off the body: Blizzard_FrameXML EquipmentManager.lua,
+		-- PutItemInBackpack / PutItemInBag(bag + CONTAINER_BAG_OFFSET).)
+		PickupInventoryItem(1)
+		if bag == 0 then PutItemInBackpack() else PutItemInBag(bag + (CONTAINER_BAG_OFFSET or 30)) end
+		if GetCursorInfo() then ClearCursor() end
+	end
+
+	-- The head slot changed. No fishing hat on now: in Fishing Mode that item (or the bare head) is
+	-- the one owed from now on; with it off, nothing is owed any more.
+	function Hat.Changed()
+		if not char or type(char.hat) ~= "table" or Hat.On() then return end
+		if active then
+			char.hat.was = GetInventoryItemLink("player", 1) or false
+		else
+			char.hat = nil
+		end
+	end
+end)()
+
 -- The note that takes the fishing menu's place when a fight ends Fishing Mode: "Combat Detected,
 -- Exiting Fishing Mode" for a moment, then it fades away. It is no secure frame, so it shows and
 -- fades in a fight. If the game kept the menu up (its buttons are secure, and the menu goes once
@@ -1377,6 +1600,8 @@ local function Enter(resuming)
 			end
 		end)
 	end
+	-- (Wear Fishing Hat: the best fishing hat in the bags goes on too.)
+	Hat.Wear()
 	active = true
 	char.active = true
 	events.Fishing(true)
@@ -1407,6 +1632,10 @@ local function Leave(reason)
 	RestoreSettings()
 	ShowMenu(false)
 	SubMenus.Sync(true)
+	-- (The bait pick, a plain frame: it closes at once, in a fight too.)
+	if _G.DaylightFishing.CloseBaitPick then _G.DaylightFishing.CloseBaitPick() end
+	-- (The comet goes with Fishing Mode; after the fight, in one.)
+	if _G.DaylightFishing.SyncComet then _G.DaylightFishing.SyncComet() end
 	if reason == "combat" then
 		fightEnded = true
 		ShowNotice()
@@ -1420,12 +1649,32 @@ local function Leave(reason)
 		end
 	end
 	SettleWeapons()
+	-- (The head item the fishing hat took the place of: back now, or as the fight ends.)
+	Hat.Restore()
 	UpdateBroker()
 	_G.DaylightFishing.Changed()
 end
 
 local Fishing = {}
 _G.DaylightFishing = Fishing
+
+-- What Open.lua (Open Catches and Clams) shares with this file. Relayout: the menu drawn again
+-- (out of a fight only: it holds secure buttons) when its Open button came or went.
+ns.Parts = { Get = Get, IconButton = IconButton, SkinWindow = SkinWindow, Print = Print, Pop = Pop,
+	SIZE = SIZE, PAD = PAD,
+	-- (Food.lua: the menu, the cast button, a line out, Fishing Mode on, work for after a fight.)
+	Menu = function() return menu end,
+	Cast = function() return cast end,
+	Channeling = function() return channeling end,
+	Active = function() return active end,
+	OutOfCombat = OutOfCombat,
+	-- (Food.lua: Well Fed came or went, so the skill row's boosted number follows. Text only.)
+	UpdateSkill = function()
+		if menu and menu:IsShown() and UpdateSkill then UpdateSkill() end
+	end,
+	Relayout = function()
+		if menu and menu:IsShown() and not InCombatLockdown() then UpdateMenu() end
+	end }
 
 function Fishing.Toggle(on)
 	if on == nil then on = not active end
@@ -1438,7 +1687,7 @@ end
 
 -- ---------------------------------------------------------------------------------------------
 -- Key bindings (Bindings.xml; Key Bindings > AddOns > Glowey's Fishing): "Turn Fishing Mode On or
--- Off" (Fishing.Toggle, not a protected action) and "Put Best Bait On", a click on the hidden
+-- Off" (Fishing.Toggle, not a protected action) and "Apply Bait", a click on the hidden
 -- secure button below. Its macro is set out of a fight only: as Fishing Mode starts and ends, as
 -- the bags change while it's on, as the pole goes on, and after a fight (Fishing.SyncBaitKey).
 -- With Fishing Mode off, no bait or the pole not in hand yet, it has no macro, and the press only
@@ -1449,8 +1698,10 @@ end
 
 _G.BINDING_HEADER_GLOWEYFISHING = "Glowey's Fishing"
 _G.BINDING_NAME_GLOWEYFISHING_TOGGLE = L["Turn Fishing Mode On or Off"]
-_G["BINDING_NAME_CLICK DaylightFishingBait:LeftButton"] = L["Put Best Bait On"]
+_G["BINDING_NAME_CLICK DaylightFishingBait:LeftButton"] = L["Apply Bait"]
 Fishing.BAIT_BINDING = "CLICK DaylightFishingBait:LeftButton"
+-- (Open Catch's: Open.lua, Bindings.xml.)
+Fishing.OPEN_BINDING = "CLICK DaylightFishingOpen:LeftButton"
 
 do
 	local baitKey = CreateFrame("Button", "DaylightFishingBait", UIParent, "SecureActionButtonTemplate")
@@ -1468,6 +1719,27 @@ do
 		end
 	end)
 
+	-- The bait the key uses, from baits (BaitsInBags' list, worst first): the Bait to Use pick when
+	-- it's in the bags (worn, for the hat) and the Fishing skill allows it, else the best (the last).
+	-- Also says why a pick wasn't taken: "missing" (not in the bags), "notworn" (a bait that works
+	-- only worn, not on) or "skill" (skill too low); nil when it was.
+	function Fishing.ChosenBait(baits)
+		local best = baits[#baits]
+		local want = Get("baitToUse")
+		want = want ~= "auto" and tonumber(want) or nil
+		if not (best and want) then return best, nil end
+		for _, b in ipairs(baits) do
+			if b.id == want then
+				if b.cant then return best, "skill" end
+				return b, nil
+			end
+		end
+		for _, b in ipairs(BAITS) do
+			if b.id == want and b.worn then return best, "notworn" end
+		end
+		return best, "missing"
+	end
+
 	local queued = false
 	function Fishing.SyncBaitKey()
 		if InCombatLockdown() then
@@ -1478,39 +1750,340 @@ do
 			return
 		end
 		local baits = active and PoleEquipped() and BaitsInBags() or nil
-		local best = baits and baits[#baits]
+		local best = baits and Fishing.ChosenBait(baits)
 		if best then
 			baitKey:SetAttribute("type", "macro")
-			baitKey:SetAttribute("macrotext", "/use [nocombat] item:" .. best.id .. "\n/use [nocombat] 16")
+			baitKey:SetAttribute("macrotext", "/use [nocombat] " .. best.use .. "\n/use [nocombat] 16")
 		else
 			baitKey:SetAttribute("type", nil)
 			baitKey:SetAttribute("macrotext", nil)
 		end
+		Fishing.SyncCast()
+	end
+
+	-- No lure on the pole: true only when the game says so (C_PaperDollInfo.GetTemporaryEnchantmentInfo
+	-- "returns nothing if no temporary enchantment is active", PaperDollInfoDocumentation.lua), never
+	-- when it can't tell (an error, a secret value), so a press never baits by mistake.
+	local function LureOff()
+		local P = C_PaperDollInfo
+		if P and P.GetTemporaryEnchantmentInfo then
+			local ok, info = pcall(P.GetTemporaryEnchantmentInfo, INVSLOT_MAINHAND or 16)
+			return ok and info == nil
+		end
+		if GetWeaponEnchantInfo then return not GetWeaponEnchantInfo() end
+		return false
+	end
+
+	-- Auto Reapply ("autoReapply"). A lure goes on only through a protected item use, so only a real
+	-- press can do it: with the lure gone, the cast button (and so the fishing key, a click on it:
+	-- UpdateBinding) holds the bait's macro, the one Apply Bait uses, instead of "/cast Fishing", and
+	-- reads "Bait". That press puts the bait on; the lure coming on (UNIT_INVENTORY_CHANGED, menu.Wake)
+	-- gives the button its cast back. The macro changes only out of a fight (SetAttribute on a secure
+	-- button): in one it keeps what it had and follows as the fight ends. Called as the lure comes or
+	-- goes (DrawBait: the gear, the bags and its own timer, which fires just past the lure's end), the
+	-- line ends, the bags or the pick change, and the switch is flipped.
+	local castQueued = false
+	function Fishing.SyncCast()
+		if not cast then return end
+		if InCombatLockdown() then
+			if not castQueued then
+				castQueued = true
+				later[#later + 1] = function() castQueued = false Fishing.SyncCast() end
+			end
+			return
+		end
+		local bait
+		if active and Get("autoReapply") and not channeling and PoleEquipped() and LureOff() then
+			bait = Fishing.ChosenBait(BaitsInBags())
+			if bait and bait.cant then bait = nil end
+		end
+		-- Auto Eat (Food.lua) after it: the lure first, then the food (Food.CastStep says why).
+		local eat, eatWord
+		if not bait and ns.Food then eat, eatWord = ns.Food.CastStep(active and not channeling) end
+		if bait then
+			cast:SetAttribute("macrotext", "/use " .. bait.use .. "\n/use 16")
+		elseif eat then
+			cast:SetAttribute("macrotext", eat)
+		else
+			cast:SetAttribute("macrotext", "/cast " .. FishingName())
+		end
+		cast.reapply = bait and bait.id or nil
+		cast.eat = eat ~= nil and eatWord or nil
+		cast.state:SetText(channeling and L["Hook"] or (bait and L["Bait"] or eatWord or L["Cast"]))
 	end
 end
 
--- The bait the Put Best Bait On key uses (the last one shown: the menu lists the baits worst first)
+-- The bait the Apply Bait key uses (the last one shown: the menu lists the baits worst first)
 -- wears the bound key in its corner and a ring; no key bound, no mark. Textures only: fine in a
 -- fight. Drawn with the menu's baits and when the key bindings change.
 function Fishing.MarkBestBait()
 	local key = GetBindingKey and GetBindingKey(Fishing.BAIT_BINDING)
 	local text = key and (GetBindingText and GetBindingText(key, 1) or key) or nil
-	local best
+	-- (The shown baits, worst first as the menu has them: Fishing.ChosenBait picks among them.)
+	local shown = {}
 	for _, b in ipairs(baitButtons) do
-		if b:IsShown() then best = b end
+		if b:IsShown() then shown[#shown + 1] = { id = b.itemID, cant = b.cant, button = b } end
 	end
+	local pick, why = Fishing.ChosenBait(shown)
+	local best = pick and pick.button
 	for _, b in ipairs(baitButtons) do
 		local on = text ~= nil and b == best
+		b.why = on and why or nil
 		b.keyText:SetText(on and text or "")
 		b.keyText:SetShown(on)
 		for _, t in ipairs(b.ring) do t:SetShown(on) end
 	end
+	-- (The selected bait, key or not: shift-right-click toggles Auto Reapply on it, and the comet.)
+	if menu then menu.selected = best end
+	-- (The lure's bar follows the selected bait.)
+	if menu and ns.Food and menu:IsShown() then ns.Food.LureBar(best, BaitLeft()) end
+	Fishing.SyncComet()
+	if Fishing.SyncBaitPick then Fishing.SyncBaitPick() end
 end
 
--- Fishing Mode turned on or off: the Put Best Bait On key follows, and so does the options page
+-- The Daylight comet round the selected bait while Auto Reapply is on in Fishing Mode (the owner's
+-- request: a glow asked for). Daylight UI's API.GlowAround (1.9, API.lua) in its "comet" style; it
+-- eases in and out and stays away with the player's motion off. Without Daylight UI, GloweyLib
+-- Host's stand-in for the same call: an edge in the accent. On the bait's overlay (b.top, not the
+-- secure button), and changed only out of a fight (the overlay is anchored to a secure button).
+do
+	local glowing, queued
+	function Fishing.SyncComet()
+		if InCombatLockdown() then
+			if not queued then
+				queued = true
+				later[#later + 1] = function() queued = false Fishing.SyncComet() end
+			end
+			return
+		end
+		local b = menu and menu.selected
+		local want = (active and Get("autoReapply") and b and b:IsShown()) and b.top or nil
+		if glowing == want then return end
+		if type(API.GlowAround) ~= "function" then return end
+		if glowing then pcall(API.GlowAround, glowing, false) end
+		glowing = want
+		if want then pcall(API.GlowAround, want, true, { style = "comet" }) end
+	end
+	-- (The Food button's own comet, Auto Eat: Food.lua, called with this one.)
+	local baitComet = Fishing.SyncComet
+	Fishing.SyncComet = function()
+		baitComet()
+		if ns.Food then ns.Food.SyncComet() end
+	end
+	function Fishing.CometOn() return glowing end
+end
+
+-- The bait pick: right-click a bait in the fishing menu for a small window of icons above it, Best
+-- (Auto) first, then every bait best first (the Bait to Use choices, same order). All of them show:
+-- the pick is kept, so one can be picked before it's bought; one not usable now (not in the bags,
+-- the hat not worn, the skill too low) is dimmed, and its hover says why. The current pick wears the
+-- same blue ring as the Apply Bait mark. A click sets Bait to Use (baitToUse): the options page, the
+-- Apply Bait key and the menu's mark follow (SettingChanged, below). Plain frames, no secure ones:
+-- it closes on a pick, Escape (UISpecialFrames), a click elsewhere (GLOBAL_MOUSE_DOWN, heard only
+-- while it shows) and Fishing Mode ending. It never opens in a fight (said once per fight); like
+-- the fishing menu, it never takes the controller cursor (Apply Bait and Bait to Use in the options
+-- serve a controller).
+-- The same window serves the Food button (Food.lua: Fishing.OpenPick with its own spec): a spec names
+-- its list (best first), its setting, why an entry can't be used now, its icon, its hover and its
+-- fight line.
+;(function()
+	local pick, buttons, warned = nil, {}, false
+	local ICON, GAPS = 30, 4
+
+	local function Close()
+		if pick and pick:IsShown() then pick:Hide() end
+	end
+	Fishing.CloseBaitPick = Close
+
+	-- Why a bait can't be used now: "missing", "notworn", "skill" or nil.
+	local function Why(bait)
+		if bait.worn then
+			if GetInventoryItemID("player", bait.worn) ~= bait.id then return "notworn" end
+		elseif (ItemCount(bait.id) or 0) < 1 then
+			return "missing"
+		end
+		local skill = FishingSkill()
+		if skill ~= nil and skill < bait.skill then return "skill" end
+	end
+
+	local function Tip(self)
+		local spec = pick and pick.spec
+		if spec and spec.tip then
+			ns.Host.TipLines(self, function(t) spec.tip(t, self.entry) end, "ANCHOR_TOP")
+			return
+		end
+		ns.Host.TipLines(self, function(t)
+			local bait = self.bait
+			if not bait then
+				t.Line(L["Best (Auto)"], "TITLE")
+				t.Line(L["The best bait the skill allows."], "TEXT", true)
+				return
+			end
+			local name = C_Item.GetItemNameByID and C_Item.GetItemNameByID(bait.id)
+			if type(name) ~= "string" or name == "" then name = Fishing.BaitShort(bait.id) end
+			t.Line(name, "TITLE")
+			t.Line(L["+%d Fishing, %d min"]:format(bait.bonus, bait.min), "VALUE")
+			local why = Why(bait)
+			if why == "missing" then
+				t.Line(L["Not in bags."], "OFF")
+			elseif why == "notworn" then
+				t.Line(L["Works only worn."], "OFF")
+			end
+			-- (The skill it needs, missing or not: what to know before buying it.)
+			local skill = FishingSkill()
+			if skill ~= nil and skill < bait.skill then
+				t.Line(L["Needs Fishing %d."]:format(bait.skill), "OFF")
+			end
+		end, "ANCHOR_TOP")
+	end
+
+	local function Choose(self)
+		Close()
+		GameTooltip:Hide()
+		local value = self.entry and self.entry.id or "auto"
+		pcall(DUI.Set, DUI, ADDON, pick.spec.key, value)
+	end
+
+	local function Button(i)
+		local b = buttons[i]
+		if b then return b end
+		b = CreateFrame("Button", nil, pick)
+		b:SetSize(ICON, ICON)
+		b:RegisterForClicks("LeftButtonUp")
+		ns.Host.Skin(b, { noBevel = true, noBackground = true })
+		b.top = CreateFrame("Frame", nil, b)
+		b.top:SetAllPoints()
+		b.top:SetFrameLevel(b:GetFrameLevel() + 10)
+		b.icon = b.top:CreateTexture(nil, "ARTWORK")
+		b.icon:SetPoint("TOPLEFT", 2, -2)
+		b.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+		b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		b.ring = {}
+		for k, p in ipairs({ { "TOPLEFT", "TOPRIGHT", 0, 2 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 2 },
+			{ "TOPLEFT", "BOTTOMLEFT", 2, 0 }, { "TOPRIGHT", "BOTTOMRIGHT", 2, 0 } }) do
+			local t = b.top:CreateTexture(nil, "OVERLAY", nil, 2)
+			t:SetColorTexture(0.4, 0.8, 1, 1)
+			t:SetPoint(p[1])
+			t:SetPoint(p[2])
+			if p[3] > 0 then t:SetWidth(p[3]) else t:SetHeight(p[4]) end
+			t:Hide()
+			b.ring[k] = t
+		end
+		b:SetScript("OnEnter", Tip)
+		b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		b:SetScript("OnClick", Choose)
+		buttons[i] = b
+		return b
+	end
+
+	local function Build()
+		if pick then return end
+		pick = CreateFrame("Frame", "DaylightFishingBaitPick", UIParent)
+		pick:SetFrameStrata("DIALOG")
+		pick:SetIgnoreParentAlpha(true)   -- it stays while the rest of the UI fades
+		pick:SetClampedToScreen(true)
+		pick:EnableMouse(true)
+		pick:Hide()
+		-- (The menu's scale: Menu Size times Daylight UI's, Host.Scaled.)
+		ns.Host.Scaled(pick, { own = function() return Get("menuScale") or 1 end })
+		if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "DaylightFishingBaitPick") end
+		pick:SetScript("OnShow", function(self) self:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
+		pick:SetScript("OnHide", function(self) self:UnregisterEvent("GLOBAL_MOUSE_DOWN") end)
+		-- (The menu going, for any reason, takes it along. Made out of a fight: OpenBaitPick.)
+		if menu then menu:HookScript("OnHide", Close) end
+		pick:SetScript("OnEvent", function(self)
+			-- (A press on its own bait button: that button's right-click toggles it instead.)
+			if self:IsMouseOver() or (self.owner and self.owner:IsMouseOver()) then return end
+			self:Hide()
+		end)
+	end
+
+	-- The ring on the pick, the dim on the ones not usable now. Textures only: fine in a fight.
+	function Fishing.SyncBaitPick()
+		if not (pick and pick:IsShown()) then return end
+		local spec = pick.spec
+		local want = Get(spec.key)
+		want = want ~= "auto" and tonumber(want) or "auto"
+		for _, b in ipairs(buttons) do
+			if b:IsShown() then
+				local on = (b.entry and b.entry.id or "auto") == want
+				for _, t in ipairs(b.ring) do t:SetShown(on) end
+				local dim = b.entry ~= nil and spec.why(b.entry) ~= nil
+				b.icon:SetDesaturated(dim)
+				b.icon:SetAlpha(dim and 0.45 or 1)
+			end
+		end
+	end
+
+	-- The baits' spec (the Food button's is Food.lua's).
+	local BAIT_SPEC = { key = "baitToUse", why = Why, fight = function() return L["The bait pick can't open in a fight."] end,
+		list = function()
+			local list = {}
+			for i = #BAITS, 1, -1 do list[#list + 1] = BAITS[i] end
+			return list
+		end }
+
+	-- Best (Auto), then spec.list() (best first).
+	function Fishing.OpenPick(button, spec)
+		if InCombatLockdown() then
+			if not warned then
+				warned = true
+				later[#later + 1] = function() warned = false end
+				Print(spec.fight())
+			end
+			return
+		end
+		Build()
+		if pick:IsShown() and pick.owner == button then
+			Close()
+			return
+		end
+		GameTooltip:Hide()
+		pick.owner = button
+		pick.spec = spec
+		ns.Host.Rescale(pick)
+		local list = { false }
+		for _, entry in ipairs(spec.list()) do list[#list + 1] = entry end
+		for i, entry in ipairs(list) do
+			local b = Button(i)
+			b.entry = entry or nil
+			-- (b.bait: the baits' hover, below, and the checks read it.)
+			b.bait = spec == BAIT_SPEC and entry or nil
+			b.icon:SetTexture(entry and C_Item.GetItemIconByID(entry.id) or (spec.bestIcon and spec.bestIcon()) or FishingIcon())
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", pick, "TOPLEFT", GAPS * 2 + (i - 1) * (ICON + GAPS), -GAPS * 2)
+			b:Show()
+		end
+		for i = #list + 1, #buttons do buttons[i]:Hide() end
+		pick:SetSize(GAPS * 4 + #list * ICON + (#list - 1) * GAPS, ICON + GAPS * 4)
+		pick:ClearAllPoints()
+		pick:SetPoint("BOTTOM", button, "TOP", 0, 6)
+		SkinWindow(pick)
+		pick:Show()
+		Fishing.SyncBaitPick()
+	end
+	function Fishing.OpenBaitPick(button) return Fishing.OpenPick(button, BAIT_SPEC) end
+
+	function Fishing.BaitPickFrame() return pick end
+
+	-- Shift-right-click on the selected bait: Auto Reapply on or off, said once in the chat. (Its own
+	-- setting: the options page, the cast button and the comet follow through SettingChanged.)
+	function Fishing.ToggleReapply()
+		Close()
+		local on = not Get("autoReapply")
+		if not pcall(DUI.Set, DUI, ADDON, "autoReapply", on) then return end
+		Print(L["%s: %s"]:format(Pop(L["Auto Reapply"]), on and L["On"] or L["Off"]))
+	end
+end)()
+
+-- Fishing Mode turned on or off: the Apply Bait key follows, and so does the options page
 -- (its Turn On / Turn Off button), when it's open.
 function Fishing.Changed()
 	Fishing.SyncBaitKey()
+	-- (Open Catches and Clams: its button moves between the menu and its own window.)
+	if ns.Open then ns.Open.Sync() end
+	-- (Food.lua: Well Fed is heard only while Fishing Mode is on.)
+	if ns.Food then ns.Food.Sync() end
 	if not InCombatLockdown() and ns.Host.RefreshOptions then ns.Host.RefreshOptions() end
 end
 
@@ -1886,24 +2459,6 @@ local TRAINERS = {
 	{ name = "Krix", map = 2548, x = 79.2, y = 54.6, zone = "Powderfuse Port", area = 16727 },
 }
 
--- skill, cap (nil, nil when Fishing isn't learned).
-local function FishingSkill()
-	if GetProfessions and GetProfessionInfo then
-		local _, _, _, fishing = GetProfessions()
-		if fishing then
-			local _, _, rank, cap = GetProfessionInfo(fishing)
-			if type(rank) == "number" then return rank, cap end
-		end
-	end
-	if GetNumSkillLines and GetSkillLineInfo then
-		local want = FishingName()
-		for i = 1, GetNumSkillLines() do
-			local name, header, _, rank, _, _, cap = GetSkillLineInfo(i)
-			if not header and name == want then return rank, cap end
-		end
-	end
-end
-
 -- The next rank (a RANKS entry), nil at the top.
 local function NextRank(skill, cap)
 	if not skill then return RANKS[1] end
@@ -1936,7 +2491,15 @@ function UpdateSkill()
 	-- At the top rank there's nothing left to train: it says so instead.
 	menu.skillText:SetText((cap and cap >= TOP_CAP) and L["Maximum Fishing Trained"] or L["Fishing Skill"])
 	menu.skillText:SetTextColor(TextColor("LABEL"))
-	menu.skillMax:SetText(skill .. " / " .. (cap or skill))
+	-- With a bonus on (gear, the lure): the boosted skill after it, "60 / 150 (160)", in the accent.
+	local text = skill .. " / " .. (cap or skill)
+	local _, _, mod = FishingSkill()
+	if (mod or 0) > 0 then
+		local r, g, b = API.Accent()
+		text = text .. (" |cff%02x%02x%02x(%d)|r"):format(math.floor((r or 1) * 255 + 0.5),
+			math.floor((g or 1) * 255 + 0.5), math.floor((b or 1) * 255 + 0.5), skill + mod)
+	end
+	menu.skillMax:SetText(text)
 	menu.skillMax:SetTextColor(TextColor("LABEL"))
 	bar:SetMinMaxValues(0, math.max(1, cap or skill))
 	bar:SetValue(skill)
@@ -2035,15 +2598,21 @@ end
 -- Kept short: the next rank as the title, what it takes (wrapped), whether you can learn it, the
 -- click. The skill itself is on the bar already.
 function Fishing.SkillTooltip(anchor)
-	local skill, cap = FishingSkill()
+	local skill, cap, mod = FishingSkill()
 	local rank = NextRank(skill, cap)
 	-- (Host.TipLines: each line in a role of the look, owned and shown there: Host.lua)
 	ns.Host.TipLines(anchor, function(t)
+		-- (The bonus on now, from gear, the lure and Well Fed: "Fishing 60, +100 from gear, lure and
+		-- food: 160".)
+		local boost = skill and (mod or 0) > 0
+			and L["Fishing %d, +%d from gear, lure and food: %d"]:format(skill, mod, skill + mod) or nil
 		if not rank then
 			t.Line(L["Fishing - Maximum Trained"], "TITLE")
+			if boost then t.Line(boost, "VALUE") end
 			return
 		end
 		t.Line(RankTitle(rank), "TITLE")
+		if boost then t.Line(boost, "VALUE") end
 		t.Line(HowText(rank), "TEXT", true)
 		if CanLearn(rank, skill) then t.Line(L["Ready to learn."], "GOOD") end
 		t.Line(L["Click: where to go"], "OFF")
@@ -2816,6 +3385,9 @@ local function Login()
 			-- (Weapons still owed with a pole in hand stay owed: they go back on when Fishing Mode
 			-- next ends.)
 			SettleWeapons()
+			-- (A fishing hat still owed, from a disconnect or /reload in Fishing Mode: the head item
+			-- goes back on.)
+			Hat.Restore()
 		end
 		UpdateBroker()
 	end)
@@ -2885,6 +3457,21 @@ events:SetScript("OnEvent", function(_, event, a, b, c, d)
 		UpdateBinding()
 		-- (The note lets go of the mouse: the menu it kept off is gone with the fight.)
 		if notice and notice:IsShown() then notice:EnableMouse(MenuKept()) end
+	elseif event == "PLAYER_EQUIPMENT_CHANGED" and a == 1 then
+		-- (The head slot: the fishing hat, a bait only while worn, came or went. Swapped from the
+		-- bags this also comes as BAG_UPDATE_DELAYED; put on from elsewhere, only here.)
+		-- (Wear Fishing Hat: a head item put on by hand or a gear set is respected.)
+		Hat.Changed()
+		-- (A fishing hat's skill bonus came or went: the skill row's boosted number. Text only.)
+		if menu and menu:IsShown() then UpdateSkill() end
+		if active then Fishing.SyncBaitKey() end
+		if active and menu and not bagsQueued then
+			bagsQueued = true
+			OutOfCombat(function()
+				bagsQueued = false
+				if active and menu and menu:IsShown() then UpdateMenu(true) end
+			end)
+		end
 	elseif event == "PLAYER_EQUIPMENT_CHANGED" then
 		if a ~= 16 and a ~= 17 then return end
 		if not active then SettleWeapons() end
@@ -2901,13 +3488,13 @@ events:SetScript("OnEvent", function(_, event, a, b, c, d)
 		end
 		if PoleEquipped() then
 			equipping = false
-			-- (The pole is in hand now: Put Best Bait On has a pole to put the bait on.)
+			-- (The pole is in hand now: Apply Bait has a pole to put the bait on.)
 			Fishing.SyncBaitKey()
 		elseif not equipping then
 			Leave("unequipped")
 		end
 	elseif event == "BAG_UPDATE_DELAYED" then
-		-- (A bait put on uses one up: the bait's time shows again, and Put Best Bait On takes the
+		-- (A bait put on uses one up: the bait's time shows again, and Apply Bait takes the
 		-- best bait still in the bags.)
 		if menu and menu.Wake then menu.Wake() end
 		if active then Fishing.SyncBaitKey() end
@@ -2919,7 +3506,7 @@ events:SetScript("OnEvent", function(_, event, a, b, c, d)
 			end)
 		end
 	elseif event == "UPDATE_BINDINGS" then
-		-- (Put Best Bait On bound or unbound: the mark on the best bait follows. Textures only.)
+		-- (Apply Bait bound or unbound: the mark on the best bait follows. Textures only.)
 		if menu and menu:IsShown() then Fishing.MarkBestBait() end
 	elseif event == "BAG_OPEN" or event == "BANKFRAME_OPENED" then
 		fader.Relift()
@@ -2937,6 +3524,8 @@ events:SetScript("OnEvent", function(_, event, a, b, c, d)
 			channeling = false
 			BindWhenReleased()
 			if cast then cast.state:SetText(L["Cast"]) end
+			-- (Auto Reapply: the lure may have run out while the line was out.)
+			Fishing.SyncCast()
 			if IsFalling() then
 				castMoved = true
 				fader.Wake()
@@ -2993,6 +3582,13 @@ Fishing.SetKey = (function()
 	local keyBox
 	-- The first start: the box asks for a key before the welcome (which waits while it's open).
 	local first = false
+	-- What the box sets: nil for the fishing key (the "key" setting), else one of the plugin's key
+	-- bindings ({ action, label }: Open Catch, Apply Bait), set in the game's own bindings, the very
+	-- ones Key Bindings > AddOns shows, the way that window binds (Blizzard_Settings_Shared
+	-- Blizzard_Keybindings.lua KeybindListener:ProcessInput: the chord from the modifiers held, the
+	-- key taken from any other action, the primary key replaced and a second one kept, then
+	-- SaveBindings(GetCurrentBindingSet())), as Glowey's Essentials' Marker Keys do.
+	local target
 
 	local function KeyName(key)
 		if type(key) ~= "string" or key == "" or key == "NONE" then return nil end
@@ -3016,15 +3612,64 @@ Fishing.SetKey = (function()
 		return ok and action == "GLOWEYFISHING_TOGGLE"
 	end
 
+	-- The keys bound to a binding now (the game's order: primary first).
+	local function KeysOf(action)
+		if not GetBindingKey then return nil, nil end
+		local ok, k1, k2 = pcall(GetBindingKey, action)
+		if not ok then return nil, nil end
+		if type(k1) ~= "string" or k1 == "" then k1 = nil end
+		if type(k2) ~= "string" or k2 == "" then k2 = nil end
+		return k1, k2
+	end
+
+	-- A binding's key as the game names it, or "Not Set" (its options row, the box).
+	function Fishing.BoundKeyText(action)
+		return KeyName((KeysOf(action))) or L["Not Set"]
+	end
+
+	-- An action's name as Key Bindings shows it (GetBindingName, as the game's own warning does).
+	local function ActionName(action)
+		if GetBindingName then
+			local ok, text = pcall(GetBindingName, action)
+			if ok and type(text) == "string" and text ~= "" then return text end
+		end
+		local own = _G["BINDING_NAME_" .. action]
+		return type(own) == "string" and own or action
+	end
+
+	-- The key with the modifiers held, in the game's order (BindingUtil.lua; its own call when there).
+	local function Chord(key)
+		if CreateKeyChordStringUsingMetaKeyState then
+			local ok, chord = pcall(CreateKeyChordStringUsingMetaKeyState, key)
+			if ok and type(chord) == "string" and chord ~= "" then return chord end
+		end
+		local parts = {}
+		if IsAltKeyDown and IsAltKeyDown() then parts[#parts + 1] = "ALT" end
+		if IsControlKeyDown and IsControlKeyDown() then parts[#parts + 1] = "CTRL" end
+		if IsShiftKeyDown and IsShiftKeyDown() then parts[#parts + 1] = "SHIFT" end
+		parts[#parts + 1] = key
+		return table.concat(parts, "-")
+	end
+
 	local function KeyBoxLayout()
 		local kb = keyBox
-		kb.now:SetText(L["Now: %s"]:format(KeyName(Get("key")) or L["no key (click the cast button)"]))
-		-- (The one thing to act on, on top in the warning ink.)
-		kb.warn:SetText(ToggleToo(Get("key")) and L["%s uses this key too."]:format(L["Turn Fishing Mode On or Off"]) or "")
-		kb.clear:SetShown(KeyName(Get("key")) ~= nil)
+		-- (A key binding: its name on top, Space only for the fishing key.)
+		kb.head:SetText(target and target.label or L["Fishing Key"])
+		kb.space:SetShown(target == nil)
+		local lead, help = "", L["Press a key, or click here with the middle or a side mouse button. Escape cancels."]
+		if target then
+			kb.now:SetText(L["Now: %s"]:format(Fishing.BoundKeyText(target.action)))
+			kb.warn:SetText("")
+			kb.clear:SetShown((KeysOf(target.action)) ~= nil)
+			help = help .. "\n" .. L["Combos with Shift, Alt or Ctrl work."]
+		else
+			kb.now:SetText(L["Now: %s"]:format(KeyName(Get("key")) or L["no key (click the cast button)"]))
+			-- (The one thing to act on, on top in the warning ink.)
+			kb.warn:SetText(ToggleToo(Get("key")) and L["%s uses this key too."]:format(L["Turn Fishing Mode On or Off"]) or "")
+			kb.clear:SetShown(KeyName(Get("key")) ~= nil)
+		end
 		-- The first start: what the key is for, and Forever Fishing's key when it's loaded too.
-		local lead = ""
-		if first then
+		if first and not target then
 			lead = L["Pick the key that casts and hooks in Fishing Mode. Change it later with %s in the options."]:format(Pop(L["Set Fishing Key"]))
 			local ffdb = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("ForeverFishing")
 				and _G.ForeverFishingDB
@@ -3035,7 +3680,6 @@ Fishing.SetKey = (function()
 		end
 		kb.lead:SetText(lead)
 		-- (The controller interface on: its D-pad, A and B work the box, so they can't be the key.)
-		local help = L["Press a key, or click here with the middle or a side mouse button. Escape cancels."]
 		if ns.Pad and ns.Pad.On() then
 			help = help .. "\n" .. L["Controller: D-pad, Select and Back work this box; any other button becomes the key."]
 		end
@@ -3066,9 +3710,14 @@ Fishing.SetKey = (function()
 		SkinWindow(kb)
 	end
 
+	-- (Said as a fight closes the box or keeps it shut: the fishing key, or a key binding.)
+	local function FightSaid()
+		Print(target and L["Keys can't be set in a fight."] or L["The fishing key can't be set in a fight."])
+	end
+
 	local function ShowKeyBox(show)
 		if show and InCombatLockdown() then
-			Print(L["The fishing key can't be set in a fight."])
+			FightSaid()
 			return
 		end
 		local kb = keyBox
@@ -3105,7 +3754,56 @@ Fishing.SetKey = (function()
 		if ns.Host.RefreshOptions then ns.Host.RefreshOptions() end
 	end
 
+	-- A key binding: key bound to it (out of a fight), or nil clears every key of it. Said in the
+	-- chat; the action the key was taken from named. The rows show it (UPDATE_BINDINGS, below).
+	local function Bind(t, key)
+		if InCombatLockdown() then
+			FightSaid()
+			return false
+		end
+		ShowKeyBox(false)
+		if not SetBinding then return false end
+		local k1, k2 = KeysOf(t.action)
+		local function Save()
+			if SaveBindings and GetCurrentBindingSet then SaveBindings(GetCurrentBindingSet()) end
+		end
+		if not key then
+			if k1 then SetBinding(k1, nil) end
+			if k2 then SetBinding(k2, nil) end
+			Save()
+			Print(L["%s: %s"]:format(Pop(t.label), L["Not Set"]))
+			return true
+		end
+		-- (The action that had the key, named before it's taken.)
+		local was = GetBindingAction and GetBindingAction(key) or ""
+		if type(was) ~= "string" then was = "" end
+		local other = was ~= "" and was ~= t.action
+		if k1 then SetBinding(k1, nil) end
+		if k2 then SetBinding(k2, nil) end
+		if other then SetBinding(key, nil) end
+		if not SetBinding(key, t.action) then
+			-- (Refused: the keys back as they were.)
+			if other then SetBinding(key, was) end
+			if k1 then SetBinding(k1, t.action) end
+			if k2 then SetBinding(k2, t.action) end
+			Print(L["The key couldn't be set."])
+			return false
+		end
+		-- (A second key stays second, as in the game's window; the old primary is let go.)
+		if k2 and k2 ~= key then SetBinding(k2, t.action) end
+		Save()
+		Print(L["%s: %s"]:format(Pop(t.label), Pop(KeyName(key) or key)))
+		if other then Print(L["Taken from %s."]:format(Pop(ActionName(was)))) end
+		return true
+	end
+
 	local function TakeKey(key)
+		if target then
+			-- (Shift, Alt, Ctrl alone: the box waits for the key pressed with them.)
+			if MODIFIERS[key] then return end
+			Bind(target, Chord(key))
+			return
+		end
 		if MODIFIERS[key] then
 			keyBox.msg:SetText(L["Shift, Alt and Ctrl can't be the fishing key on their own."])
 			BoxInk(keyBox.msg, "WARN")
@@ -3127,10 +3825,10 @@ Fishing.SetKey = (function()
 		kb:EnableMouse(true)
 		-- (A free box on the screen: Daylight UI's scale, as its own windows, Host.Scaled.)
 		ns.Host.Scaled(kb, { own = 1 })
-		local head = API.Text(kb, "head", "LEFT")
-		head:SetPoint("TOPLEFT", kb, "TOPLEFT", 12, -12)
-		head:SetText(L["Fishing Key"])
-		BoxInk(head, "TITLE")
+		kb.head = API.Text(kb, "head", "LEFT")
+		kb.head:SetPoint("TOPLEFT", kb, "TOPLEFT", 12, -12)
+		kb.head:SetText(L["Fishing Key"])
+		BoxInk(kb.head, "TITLE")
 		kb.warn = API.Text(kb, "body", "LEFT")
 		kb.warn:SetPoint("TOPLEFT", kb, "TOPLEFT", 12, -40)
 		BoxInk(kb.warn, "WARN")
@@ -3151,7 +3849,9 @@ Fishing.SetKey = (function()
 		kb.clear = API.Button(kb, L["Clear"], 24)
 		kb.clear:SetWidth(90)
 		kb.clear:SetPoint("BOTTOMRIGHT", kb, "BOTTOMRIGHT", -12, 12)
-		kb.clear:SetScript("OnClick", function() SaveFishingKey("NONE") end)
+		kb.clear:SetScript("OnClick", function()
+			if target then Bind(target, nil) else SaveFishingKey("NONE") end
+		end)
 		kb.space = API.Button(kb, L["Space"], 24)
 		kb.space:SetWidth(90)
 		kb.space:SetPoint("RIGHT", kb.clear, "LEFT", -8, 0)
@@ -3167,7 +3867,7 @@ Fishing.SetKey = (function()
 		kb:SetScript("OnEvent", function()
 			if not kb:IsShown() then return end
 			ShowKeyBox(false)
-			Print(L["The fishing key can't be set in a fight."])
+			FightSaid()
 		end)
 		-- A controller button is taken as the key; the one that opens the game menu (Start, by
 		-- default) closes the box, as Escape does.
@@ -3186,7 +3886,7 @@ Fishing.SetKey = (function()
 			if GetBindingAction and GetBindingAction(key) == "TOGGLEGAMEMENU" then ShowKeyBox(false) else TakeKey(key) end
 		end)
 		if ns.Pad then
-			kb.padFirst = function() return kb.space end
+			kb.padFirst = function() return kb.space:IsShown() and kb.space or kb.clear end
 			ns.Pad.Follow(kb, function() ShowKeyBox(false) end)
 		end
 		kb:SetScript("OnMouseDown", function(_, which)
@@ -3204,9 +3904,41 @@ Fishing.SetKey = (function()
 		if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "DaylightFishingKeyBox") end
 	end
 
+	-- A key binding's row in the options (Open Catch, Apply Bait): its name, the key bound now or
+	-- "Not Set"; a click opens this box for it (out of a fight). Also in Key Bindings > AddOns.
+	function Fishing.KeyRow(action, label, desc, disabled)
+		return { type = "button", label = label, desc = desc, disabled = disabled,
+			text = function() return Fishing.BoundKeyText(action) end,
+			func = function() Fishing.BindKey(action, label) end }
+	end
+
+	function Fishing.BindKey(action, label)
+		if InCombatLockdown() then
+			Print(L["Keys can't be set in a fight."])
+			return
+		end
+		BuildKeyBox()
+		target = { action = action, label = label }
+		ShowKeyBox(true)
+	end
+
+	-- A key bound anywhere (this box, the game's Key Bindings window, another addon) shows on the
+	-- rows: UPDATE_BINDINGS, the game's event for any binding change. Drawn again only when the two
+	-- keys changed (the fishing key's own override bindings fire it too).
+	local bindEvents, lastKeys = CreateFrame("Frame"), nil
+	bindEvents:RegisterEvent("UPDATE_BINDINGS")
+	bindEvents:SetScript("OnEvent", function()
+		local now = tostring((KeysOf(Fishing.OPEN_BINDING))) .. "|" .. tostring((KeysOf(Fishing.BAIT_BINDING)))
+		if now == lastKeys then return end
+		lastKeys = now
+		if keyBox and keyBox:IsShown() and target then KeyBoxLayout() end
+		if ns.Host.RefreshOptions then pcall(ns.Host.RefreshOptions) end
+	end)
+
 	-- firstStart: asked once on the plugin's first start, before the welcome.
 	return function(firstStart)
 		BuildKeyBox()
+		target = nil
 		if firstStart and not InCombatLockdown() then
 			first = true
 			_G.DaylightGuides = type(_G.DaylightGuides) == "table" and _G.DaylightGuides or {}
@@ -3245,7 +3977,123 @@ function Fishing.FirstKey()
 	Fishing.SetKey(true)
 end
 
+-- Bait to Use's choices: Best (Auto), then every bait, best first, by its item name in the game's
+-- language (C_Item.GetItemNameByID). A choice shows whole in Daylight UI's closed box: 108 px of
+-- text (Options/Widgets.lua: a 150 px box less 12 + 30 for its edge and arrow) at body size 13
+-- (Style.lua SIZE.body) in the body font (Options/Theme.lua BodyFont: the general font in Latin
+-- languages, Arial Narrow in the others). A name wider than that, or not loaded yet, shows a short
+-- form of ours (in every language, measured by Tools/tests/run.py); the setting's hover text names
+-- the full one. A missing name is asked for (C_Item.RequestLoadItemDataByID), heard on
+-- ITEM_DATA_LOAD_RESULT only while one is still missing, and the open options page is drawn again as
+-- it comes. A bait the Fishing skill is still too low for is gray, and the hover text says the skill
+-- it needs. The same tables each time, filled again: Daylight UI reads them through choices(),
+-- Glowey's own window through order(); the row's desc (read as it shows) is set here too.
+local BaitChoices = {}
+-- (In a function of its own: its locals don't count toward the file's 200.)
+;(function()
+	local values, order, waiting = {}, {}, {}
+	local loader, measure
+	local ROOM = 108
+	local LATIN = { enUS = true, enGB = true, deDE = true, frFR = true, esES = true, esMX = true,
+		itIT = true, ptBR = true, ptPT = true }
+	local function Heard(_, _, id)
+		if not waiting[id] then return end
+		waiting[id] = nil
+		if next(waiting) == nil then loader:UnregisterEvent("ITEM_DATA_LOAD_RESULT") end
+		if not InCombatLockdown() and ns.Host.RefreshOptions then ns.Host.RefreshOptions() end
+	end
+	-- Whether text shows whole in the closed box.
+	local function Fits(text)
+		if not measure then
+			measure = UIParent:CreateFontString(nil, "BACKGROUND")
+			measure:Hide()
+		end
+		local locale = GetLocale and GetLocale() or "enUS"
+		local font = LATIN[locale] and API.Font and API.Font() or "Fonts\\ARIALN.TTF"
+		if not pcall(measure.SetFont, measure, font, 13, "") then return false end
+		measure:SetText(text)
+		local w = measure.GetUnboundedStringWidth and measure:GetUnboundedStringWidth() or measure:GetStringWidth()
+		return type(w) == "number" and w <= ROOM
+	end
+	local function Ask(id)
+		if waiting[id] or not (C_Item and C_Item.RequestLoadItemDataByID) then return end
+		waiting[id] = true
+		if not loader then
+			loader = CreateFrame("Frame")
+			loader:SetScript("OnEvent", Heard)
+		end
+		loader:RegisterEvent("ITEM_DATA_LOAD_RESULT")
+		pcall(C_Item.RequestLoadItemDataByID, id)
+	end
+	-- (Food to Use's names come the same way: Food.lua Food.Fill.)
+	ns.Parts.AskItem = Ask
+	local short = {
+		[6529] = L["Shiny Bauble"], [268880] = L["Secret Bait"], [6530] = L["Nightcrawlers"],
+		[6811] = L["Fish Lens"], [291005] = L["Camper's Lure"], [6532] = L["Bright Baubles"],
+		[7307] = L["Flesh Eating Worm"], [6533] = L["Fish Attractor"], [259846] = L["Fishing Hat"],
+	}
+	-- (The bait pick's hover, while the game hasn't loaded a name yet.)
+	function Fishing.BaitShort(id) return short[id] or tostring(id) end
+	function BaitChoices.Fill()
+		local skill = FishingSkill() or 0
+		local r, g, b = TextColor("OFF")
+		local gray = string.format("|cff%02x%02x%02x", math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
+		local needs, full = {}, {}
+		for k in pairs(values) do values[k] = nil end
+		for i = #order, 1, -1 do order[i] = nil end
+		values.auto, order[1] = L["Best (Auto)"], "auto"
+		for i = #BAITS, 1, -1 do
+			local bait = BAITS[i]
+			local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(bait.id)
+			local label
+			if type(name) ~= "string" or name == "" then
+				Ask(bait.id)
+				label = short[bait.id]
+			elseif Fits(name) then
+				label = name
+			else
+				label = short[bait.id]
+				full[#full + 1] = L["%s: %s"]:format(label, name)
+			end
+			if skill < bait.skill then
+				label = gray .. label .. "|r"
+				needs[bait.skill] = true
+			end
+			values[bait.id] = label
+			order[#order + 1] = bait.id
+		end
+		-- The hover text: what it does, the skill the gray ones need, the full names shortened.
+		local at = {}
+		for need in pairs(needs) do at[#at + 1] = need end
+		table.sort(at)
+		local desc
+		if #at > 0 then
+			desc = L["For %s. Gray needs Fishing %s. Missing or too low: Best."]:format(Pop(L["Apply Bait"]), table.concat(at, "/"))
+		else
+			desc = L["Bait the %s key uses. Missing or skill too low: Best."]:format(Pop(L["Apply Bait"]))
+		end
+		if #full > 0 then desc = desc .. "\n" .. table.concat(full, "\n") end
+		if BaitChoices.row then BaitChoices.row.desc = desc end
+		BaitChoices.desc = desc
+		return values, order
+	end
+	BaitChoices.values = values
+	-- The row (its desc changes with the skill and the names: Fill sets it).
+	function BaitChoices.Row()
+		BaitChoices.row = { type = "dropdown", key = "baitToUse", label = L["Bait to Use"],
+			values = values, choices = BaitChoices.Fill,
+			order = function() return select(2, BaitChoices.Fill()) end }
+		BaitChoices.Fill()
+		return BaitChoices.row
+	end
+	-- (For the checks, Tools/tests/test_baitpick.lua.)
+	Fishing.BaitChoices = BaitChoices.Fill
+	Fishing.BaitDesc = function() return BaitChoices.desc end
+end)()
+
 local function NotSound(get) return get("sound") == false end
+-- A volume slider: grayed while Set the Sound for Fishing or its own switch is off.
+local function NotSlider(key) return function(get) return get("sound") == false or get(key) == false end end
 -- Rows about Daylight UI's own look and frames: not there without it (Host.lua). Without it the
 -- menu's opacity is the Glowey window opacity (General in /glowey).
 local function NoDaylight() return ns.standalone == true end
@@ -3271,6 +4119,9 @@ local pages = {
 			  desc = L["Equips the best fishing pole in bags."] },
 			{ type = "toggle", key = "restoreWeapons", label = L["Put My Weapons Back On"],
 			  desc = L["Weapons go back on when Fishing Mode ends or a fight starts."] },
+			-- (Hat.Wear / Hat.Restore: its own round trip, not tied to Put My Weapons Back On.)
+			{ type = "toggle", key = "wearHat", label = L["Wear Fishing Hat"],
+			  desc = L["Puts a fishing hat on with the pole; the replaced one goes back after."] },
 		} },
 		{ label = L["Fishing Menu"], items = {
 			{ type = "toggle", key = "showMenu", label = L["Show the Fishing Menu"],
@@ -3280,9 +4131,28 @@ local pages = {
 			  text = function() return Fishing.Unlocked() and L["Lock"] or L["Unlock"] end,
 			  desc = L["Drag the handle, then click %s."]:format(Pop(L["Lock"])) },
 			{ type = "slider", key = "menuScale", label = L["Menu Size"], min = 0.7, max = 1.6, step = 0.05, unit = "%" },
+			-- (Fishing.ChosenBait: the key and the menu's marked bait. Choices filled as drawn.)
+			BaitChoices.Row(),
+			-- (Apply Bait's key, set here or in Key Bindings > AddOns: Fishing.KeyRow.)
+			Fishing.KeyRow(Fishing.BAIT_BINDING, L["Apply Bait"], L["Puts %s on the pole."]:format(Pop(L["Bait to Use"]))),
+			-- (Fishing.SyncCast; shift-right-click on the marked bait too. The comet: Fishing.SyncComet.)
+			{ type = "toggle", key = "autoReapply", label = L["Auto Reapply"],
+			  desc = L["When the lure runs out, the next cast press puts the bait back on."] },
+			-- (Food.lua: the Food button first in the menu's row, and Auto Eat after the lure.)
+			ns.Food.Row(),
+			{ type = "toggle", key = "autoEat", label = L["Auto Eat"],
+			  desc = L["When Well Fed runs out, the next cast press eats the food."] },
 			-- (A note beside the fishing menu, not part of the quiet screen's fade: it sits here.)
 			{ type = "toggle", key = "catchPopup", label = L["Show Each Catch"],
 			  desc = L["After each cast, left of the menu: %s with the catch, or %s."]:format(Pop(L["Fish Caught!"]), Pop(L["Fish Got Away"])) },
+			-- (Open.lua: one press opens one; never by itself.)
+			{ type = "toggle", key = "openCatches", label = L["Open Catches and Clams"],
+			  desc = L["Fished clams, chests and trunks: one press opens each."] },
+			{ type = "toggle", key = "openPrompt", label = L["Open Button Outside Fishing Mode"],
+			  desc = L["Its own window while Fishing Mode is off. %s moves it."]:format(Pop(L["Move the Menu"])),
+			  disabled = function(get) return get("openCatches") == false end },
+			Fishing.KeyRow(Fishing.OPEN_BINDING, L["Open Catch"], L["One press opens one catch."],
+				function(get) return get("openCatches") == false end),
 		} },
 		{ label = L["For Controller Only"], desc = L["Needs the game's controller interface. Neither takes the cursor: B gives it back."], items = {
 			{ type = "toggle", key = "padCatchList", label = L["Catch List Always On"],
@@ -3322,12 +4192,18 @@ local pages = {
 		{ label = L["Sound While Fishing"], items = {
 			{ type = "toggle", key = "sound", label = L["Set the Sound for Fishing"],
 			  desc = L["Effects up for the splash; music and ambience down. Restored when Fishing Mode ends."] },
-			{ type = "slider", key = "sfxVolume", label = L["Effects Volume"], min = 0, max = 1, step = 0.05, unit = "%",
-			  desc = L["Includes the bite's splash."], disabled = NotSound },
-			{ type = "slider", key = "musicVolume", label = L["Music Volume"], min = 0, max = 1, step = 0.05, unit = "%",
-			  disabled = NotSound },
-			{ type = "slider", key = "ambienceVolume", label = L["Ambience Volume"], min = 0, max = 1, step = 0.05, unit = "%",
-			  disabled = NotSound },
+			{ type = "toggle", key = "setSfx", label = L["Set Effects"],
+			  desc = L["OFF: Uses Blizzard Settings"], disabled = NotSound },
+			{ type = "slider", key = "sfxVolume", label = L["Effects Volume"], min = 0, max = 1, step = 0.01, unit = "%",
+			  desc = L["Includes the bite's splash."], disabled = NotSlider("setSfx") },
+			{ type = "toggle", key = "setMusic", label = L["Set Music"],
+			  desc = L["OFF: Uses Blizzard Settings"], disabled = NotSound },
+			{ type = "slider", key = "musicVolume", label = L["Music Volume"], min = 0, max = 1, step = 0.01, unit = "%",
+			  disabled = NotSlider("setMusic") },
+			{ type = "toggle", key = "setAmbience", label = L["Set Ambience"],
+			  desc = L["OFF: Uses Blizzard Settings"], disabled = NotSound },
+			{ type = "slider", key = "ambienceVolume", label = L["Ambience Volume"], min = 0, max = 1, step = 0.01, unit = "%",
+			  disabled = NotSlider("setAmbience") },
 			{ type = "toggle", key = "backgroundSound", label = L["Sound in Background"],
 			  desc = L["Hear bites while in another window."], disabled = NotSound },
 		} },
@@ -3354,8 +4230,9 @@ pcall(function()
 		plugin = {
 			title = "Glowey's Fishing",
 			icon = "Interface\\AddOns\\" .. ADDON .. "\\Media\\icon-glyph.png",
-			-- API 1.7: API.IsAfkScreen, its AFK screen events, API.GetFrame and me.Override.
-			needs = { 1, 7 },
+			-- API 1.9: API.GlowAround (the comet of Auto Reapply and Auto Eat); 1.7: API.IsAfkScreen, its AFK
+			-- screen events, API.GetFrame and me.Override.
+			needs = { 1, 9 },
 			short = L["Fishing"],
 			color = { 0.4, 0.8, 1 },
 			blurb = L["Fishing Mode: pole, bait and one key to fish."],
@@ -3379,10 +4256,33 @@ _G.SLASH_GLOWEYFISH2 = "/fishing"
 _G.SlashCmdList.GLOWEYFISH = function() Fishing.Toggle() end
 
 me.On("SettingChanged", function(scope, path)
+	if scope == ADDON and path == "autoReapply" then
+		Fishing.SyncCast()
+		if menu and menu:IsShown() then Fishing.MarkBestBait() end
+		return
+	end
+	if scope == ADDON and (path == "foodToUse" or path == "autoEat") then
+		-- (Food.lua: the Food button's macro and icon out of a fight; the cast button; the comet.)
+		ns.Food.Changed()
+		return
+	end
+	if scope == ADDON and path == "baitToUse" then
+		-- (Bait to Use: the key's macro waits for a fight's end by itself; the mark is textures.)
+		Fishing.SyncBaitKey()
+		if menu and menu:IsShown() then Fishing.MarkBestBait() end
+		return
+	end
 	if scope ~= ADDON or not active then return end
 	-- (The quiet screen's watcher stops when it has nothing to do: a change may give it work.)
 	if path ~= "key" then fader.Wake() end
-	if path == "key" then
+	if path == "wearHat" then
+		-- (Wear Fishing Hat turned on: the hat goes on now; off: the head item it replaced comes back
+		-- now. Armor never changes in a fight: after it, if Fishing Mode is still on.)
+		OutOfCombat(function()
+			if not active then return end
+			if Get("wearHat") then Hat.Wear() else Hat.Restore(true) end
+		end)
+	elseif path == "key" then
 		OutOfCombat(function() UpdateBinding(); UpdateMenu() end)
 	elseif path == "fadeAlpha" then
 		if fade > 0 then SetFade(fade) end
@@ -3398,6 +4298,7 @@ me.On("SettingChanged", function(scope, path)
 	elseif path == "padCatchList" or path == "padTrainerBox" then
 		SubMenus.Sync()
 	elseif path == "sound" or path == "sfxVolume" or path == "musicVolume" or path == "ambienceVolume"
+		or path == "setSfx" or path == "setMusic" or path == "setAmbience"
 		or path == "backgroundSound" or path == "softInteract" or path == "autoLoot" then
 		OutOfCombat(function() if active then ApplySettings() end end)
 	end

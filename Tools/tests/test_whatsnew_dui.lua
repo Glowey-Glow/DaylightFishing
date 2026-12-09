@@ -42,7 +42,9 @@ local function TourCard() return find(UIParent, {}) end
 local function optionsOpen() return D.OptionsPanel.IsShown() == true end
 
 check("on Daylight UI (not standalone)", ns.standalone ~= true and Guide ~= nil)
-local entry = ns.GuideSpec.news[1]
+local entry
+for _, n in ipairs(ns.GuideSpec.news) do if n.version == "1.12.0" then entry = n end end
+check("newest news 1.13.0, then 1.12.0", ns.GuideSpec.news[1].version == "1.13.0" and ns.GuideSpec.news[2] == entry)
 local steps = entry.tour.steps
 check("the 1.12.0 tour has 5 steps", #steps == 5, #steps)
 

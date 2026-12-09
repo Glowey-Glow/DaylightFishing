@@ -17,7 +17,7 @@ local function Parts()
 end
 
 -- What's New tour helpers (Guide.lua MINOR 4): the baits shown on the menu (else the menu), the
--- bait the Put Best Bait On key marks (Core.lua Fishing.MarkBestBait), and an options row.
+-- bait the Apply Bait key marks (Core.lua Fishing.MarkBestBait), and an options row.
 local function BaitsOrMenu()
 	local menu, baits = Parts()
 	if #baits > 0 then return baits end
@@ -54,8 +54,8 @@ local news112 = {}
 local function NewsLines()
 	for k in pairs(news112) do news112[k] = nil end
 	local lines = {
-		string.format(L["Key bindings: %s and %s (Key Bindings > AddOns)."], Pop(L["Turn Fishing Mode On or Off"]), Pop(L["Put Best Bait On"])),
-		string.format(L["%s marks its bait on the menu: the key and a blue ring."], Pop(L["Put Best Bait On"])),
+		string.format(L["Key bindings: %s and %s (Key Bindings > AddOns)."], Pop(L["Turn Fishing Mode On or Off"]), Pop(L["Apply Bait"])),
+		string.format(L["%s marks its bait on the menu: the key and a blue ring."], Pop(L["Apply Bait"])),
 		string.format(L["%s in the options: unlock and drag the menu."], Pop(L["Move the Menu"])),
 		string.format(L["Renamed: %s (was Catch Popup, now under Fishing Menu) and %s (was Soft Interact)."], Pop(L["Show Each Catch"]), Pop(L["Hook Without Clicking the Bobber"])),
 		string.format(L["Buttons in the settings show the state: %s or %s, and the fishing key's name."], Pop(L["Turn On"]), Pop(L["Turn Off"])),
@@ -65,17 +65,37 @@ local function NewsLines()
 	for k, line in ipairs(lines) do news112[k] = line end
 	return news112
 end
+-- 1.13.0's lines, the same way.
+local news113 = {}
+local function NewsLines113()
+	for k in pairs(news113) do news113[k] = nil end
+	local lines = {
+		string.format(L["%s: one press opens a fished clam, chest or trunk."], Pop(L["Open Catches and Clams"])),
+		string.format(L["%s: pick the bait, or right-click a bait on the menu."], Pop(L["Bait to Use"])),
+		string.format(L["%s puts the bait back on at the next cast after the lure runs out."], Pop(L["Auto Reapply"])),
+		string.format(L["Food button on the menu. %s eats at the next cast after Well Fed runs out."], Pop(L["Auto Eat"])),
+		string.format(L["%s puts a fishing hat on in Fishing Mode."], Pop(L["Wear Fishing Hat"])),
+		string.format(L["Keys for %s and %s: set them in the options."], Pop(L["Open Catch"]), Pop(L["Apply Bait"])),
+		L["Effects, music and ambience: a switch and a volume each."],
+		L["Skill row: the skill with gear, lure and food on, in the accent color."],
+		L["Thin bars under the bait and the Food button: lure and Well Fed time left."],
+	}
+	for k, line in ipairs(lines) do news113[k] = line end
+	return news113
+end
 do
 	local f = CreateFrame("Frame")
 	f:RegisterEvent("PLAYER_LOGIN")
 	f:SetScript("OnEvent", function(self)
 		self:UnregisterAllEvents()
 		NewsLines()
+		NewsLines113()
 	end)
 end
 
 -- What changed, newest first: shown once after an update ("What's new" in the options shows them again).
 local NEWS = {
+	{ version = "1.13.0", lines = NewsLines113() },
 	{ version = "1.12.0", lines = NewsLines(),
 	  -- (The menu shows for the tour, Fishing Mode on or not, and goes again after: Fishing.TourPreview.)
 	  tour = {
@@ -84,14 +104,14 @@ local NEWS = {
 		steps = {
 		{ title = L["New Key Bindings"],
 		  text = function()
-			return string.format(L["%s and %s, for keys or controller buttons."], Pop(L["Turn Fishing Mode On or Off"]), Pop(L["Put Best Bait On"]))
+			return string.format(L["%s and %s, for keys or controller buttons."], Pop(L["Turn Fishing Mode On or Off"]), Pop(L["Apply Bait"]))
 		  end,
 		  key = L["Bind them in Key Bindings > AddOns."],
 		  target = BaitsOrMenu },
 		{ title = L["Marked Bait"],
 		  when = BaitKeyBound,
 		  text = function()
-			return string.format(L["%s uses the bait with the key in its corner and a blue ring."], Pop(L["Put Best Bait On"]))
+			return string.format(L["%s uses the bait with the key in its corner and a blue ring."], Pop(L["Apply Bait"]))
 		  end,
 		  key = L["Fishing Mode off, no bait or a fight: the chat says why."],
 		  target = MarkedBait },
@@ -205,7 +225,7 @@ Guide.AddTour("fishing", {
 	  part = function() local menu = Parts() return menu end },
 	{ title = L["Baits"],
 	  text = function()
-		return string.format(L["Bait time left: top right of the menu. %s (Key Bindings > AddOns) does it with one key."], Pop(L["Put Best Bait On"]))
+		return string.format(L["Bait time left: top right of the menu. %s (Key Bindings > AddOns) does it with one key."], Pop(L["Apply Bait"]))
 	  end,
 	  key = L["Click a bait to put it on the pole."],
 	  part = function()

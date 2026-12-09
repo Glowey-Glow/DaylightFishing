@@ -4,7 +4,7 @@
 --  * Camper's Lure (291005, +60, Fishing 50) and "Secret" Bait (268880, +25) are baits: they show
 --    in the menu (the old list didn't have them).
 --  * A bait your Fishing skill is still too low for (Aquadynamic Fish Attractor 6533 asks 100) is
---    never the best: at skill 60 the marked bait and Put Best Bait On's macro are Camper's Lure.
+--    never the best: at skill 60 the marked bait and Apply Bait's macro are Camper's Lure.
 --  * The bait left on the pole is read from C_PaperDollInfo.GetTemporaryEnchantmentInfo, so it
 --    shows with the deprecated GetWeaponEnchantInfo global gone (loadDeprecationFallbacks off).
 -- Run by run.py after the plugin's files have loaded and login has fired. Returns failures, report.
@@ -64,7 +64,7 @@ for _, b in ipairs(shown or {}) do
 end
 local key = _G.DaylightFishingBait
 local macro = key and key:GetAttribute("macrotext")
-Check("Put Best Bait On uses Camper's Lure", type(macro) == "string" and macro:find("item:291005", 1, true) ~= nil, macro)
+Check("Apply Bait uses Camper's Lure", type(macro) == "string" and macro:find("item:291005", 1, true) ~= nil, macro)
 
 -- Skill 100: the Attractor is usable and best.
 GetProfessionInfo = function() return "Fishing", 136245, 100, 150 end
@@ -77,7 +77,7 @@ menu, shown = F.TourParts()
 best = shown and shown[#shown]
 Check("at Fishing 100 the best is the Fish Attractor", best and best.itemID == 6533, best and best.itemID)
 macro = key and key:GetAttribute("macrotext")
-Check("Put Best Bait On uses the Fish Attractor at 100", type(macro) == "string" and macro:find("item:6533", 1, true) ~= nil, macro)
+Check("Apply Bait uses the Fish Attractor at 100", type(macro) == "string" and macro:find("item:6533", 1, true) ~= nil, macro)
 
 -- The bait's time left, from C_PaperDollInfo (290 s: "Bait: 5 min").
 local lure = menu and menu.lure and menu.lure:GetText()

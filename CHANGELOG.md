@@ -1,5 +1,24 @@
 # Glowey's Fishing
 
+## 1.13.0
+- Open Catches and Clams (new, Fishing > Fishing Menu, on by default): a fished clam, chest or trunk with loot in the bags puts an Open button right of the cast button; one press opens one. Nothing opens by itself; locked boxes are left out. In a fight the button keeps what it had and follows the bags once the fight ends.
+- Open Button Outside Fishing Mode (new, off by default): the same button in a small window of its own while Fishing Mode is off. Move the Menu moves it too.
+- Keys: new Open Catch key; works with Fishing Mode off, and with nothing to open the chat says so. Put Best Bait On is now Apply Bait in every language; keys already bound keep working.
+- Key rows: Open Catch and Apply Bait have rows in Fishing > Fishing Menu. Each shows its key or Not Set; a click opens the key box (out of a fight; Shift, Alt and Ctrl combos work), Clear removes it, and a key taken from another action is named in chat. Same keys as Key Bindings > AddOns. Open Catch is grayed while Open Catches and Clams is off.
+- Bait to Use (new, Fishing > Fishing Menu): Best (Auto) as before, or one bait by name. A bait the Fishing skill is too low for is gray, and the hover says the skill it needs. The key and the menu's marked bait use the pick while it's in the bags and the skill allows it, else the best; the marked bait's tooltip says why.
+- Fishing menu: right-click a bait to pick the bait to use from its icons (Best (Auto) first); the hover shows the bonus and minutes, dimmed ones say why.
+- Wide-Brimmed Fishing Hat: counts as a bait while worn (+25, 10 min, free) in the menu, Apply Bait and Bait to Use. Best (Auto) takes it over Shiny Bauble and "Secret" Bait. A hat in the bags is never used; picked but not worn, Apply Bait uses the best and its tooltip says so.
+- Wear Fishing Hat (new, Fishing > Fishing Mode, on by default): with Fishing learned, Fishing Mode puts a fishing hat from the bags on and the replaced head item back on after, also after a /reload, a disconnect or a fight. A head item swapped in by hand stays. The Lucky or Worn Fishing Hat goes on first; the Wide-Brimmed one only when neither can. Turned on or off during Fishing Mode, it acts at once (after a fight, if one is on).
+- Auto Reapply (new, Fishing > Fishing Menu, off by default; or shift-right-click the selected bait): with the lure gone, the next cast press puts the bait back on. The selected bait wears Daylight UI's comet while it's on.
+- Food button (new): first in the fishing menu's row, for the six foods whose Well Fed gives Fishing (+3 to +18 for 15 min). Click eats; right-click picks the food from its icons; with no fishing food in the bags it stays, dimmed.
+- Food to Use (new, Fishing > Fishing Menu): Best (Auto) or one food by name; a food the level is too low for is gray.
+- Auto Eat (new, Fishing > Fishing Menu, off by default; or shift-right-click the Food button): with Well Fed gone, the next cast press eats; while eating, the press waits so the meal isn't broken. With Auto Reapply on too: the lure first, then the food. The Food button wears the comet while it's on.
+- Fishing menu: a thin bar under the selected bait and under the Food button drains as the lure and Well Fed run out.
+- Fishing menu: the skill row shows the skill with every bonus on (gear, lure, Well Fed) in the accent color, "60 / 150 (160)"; its tooltip says where the bonus comes from.
+- Sound While Fishing: Effects, Music and Ambience each have their own switch (Set Effects, Set Music, Set Ambience; off uses the game's settings) and a volume slider in 1% steps.
+- What's New lists these changes after the update.
+- Needs Daylight UI API 1.9 (the comet of Auto Reapply and Auto Eat); without Daylight UI nothing changes.
+
 ## 1.12.1
 - Baits as the game has them: Camper's Lure (+60) and "Secret" Bait (+25) show in the menu. Put Best Bait On and the marked bait skip a bait the Fishing skill is still too low for (the Aquadynamic Fish Attractor needs 100), so the key no longer tries one the game refuses.
 - The bait time on the menu reads the game's current call, so it shows on every game setup (it used a retired call that some setups don't have).

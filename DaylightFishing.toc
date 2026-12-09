@@ -37,5 +37,7 @@ Libs\GloweyLib\Settings.lua
 Libs\GloweyLib\Notices.lua
 Libs\GloweyLib\Clash.lua
 FishingGuide.lua
+Food.lua
 Core.lua
+Open.lua
 Clashes.lua

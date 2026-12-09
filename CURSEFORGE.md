@@ -6,11 +6,14 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.12.1
-- **Baits:** Camper's Lure and "Secret" Bait show in the menu; Put Best Bait On skips a bait the Fishing skill is too low for.
-- **Daylight UI Right-Click Fishing** is off while Fishing Mode runs, back after: no more double presses.
-- **Set Fishing Key:** a fight closes the key box, so every key works in the fight.
-- **Fixed:** the bait time shows on every game setup; the Fishing Mode macro counts 30 character slots.
+## New in 1.13.0
+- **Open Catches and Clams:** an Open button beside the cast button opens fished clams, chests and trunks, one per press; also on the **Open Catch** key.
+- **Bait to Use:** pick the bait, or right-click a bait on the menu; the Wide-Brimmed Fishing Hat counts as one while worn.
+- **Food button:** eats the best fishing food (or the **Food to Use** pick); right-click picks from icons.
+- **Auto Reapply** and **Auto Eat:** the next cast press after the lure or Well Fed runs out puts the bait back on or eats.
+- **Wear Fishing Hat:** Fishing Mode puts a fishing hat on, and the old head item back after.
+- **Sound While Fishing:** a switch and a 1% volume slider each for effects, music and ambience.
+- **Key rows:** set Open Catch and Apply Bait straight from the options.
 
 ---
 
@@ -22,8 +25,11 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 - or just put on a fishing pole: Fishing Mode turns on by itself, and off when you take the pole off.
 
 ## While it's on
-- **Your best fishing pole** goes on, and the sound is set up for fishing (effects up, music and ambience down).
-- **A fishing menu** under your character: your bait (click to put it on, or press the **Put Best Bait On** key), the bait timer, the cast button and the weapons that go back on afterwards.
+- **Your best fishing pole** goes on, and the sound is set up for fishing (effects up, music and ambience down; each with its own switch and volume).
+- **Wear Fishing Hat:** a fishing hat from the bags goes on; the head item it replaced goes back on after.
+- **A fishing menu** under your character: the **Food** button, your bait (click to put it on, or press the **Apply Bait** key; right-click picks **Bait to Use**, else the best), the bait timer, the cast button and the weapons that go back on afterwards. Thin bars under the bait and the food show the lure and Well Fed time left.
+- **Auto Reapply** and **Auto Eat:** with the lure or Well Fed gone, the next cast press puts the bait back on or eats.
+- **Open Catches and Clams:** a fished clam, chest or trunk puts an Open button beside the cast button; one press opens one (or the **Open Catch** key).
 - **One key** casts, and hooks the fish once the bobber is out: Space by default, or any key or mouse button you like (**Set Fishing Key**).
 - **The rest of the UI fades away** while you stand and fish, keeping the menu, minimap, chat and bags.
 - **A catch counter** for the session (hover it for the totals, click it for the list).

@@ -1,4 +1,4 @@
--- The 1.12.0 What's New tour (FishingGuide.lua) on the standalone harness's stand-ins: every step's
+-- What's New (FishingGuide.lua NEWS): 1.13.0's lines first, then the 1.12.0 tour on the standalone harness's stand-ins: every step's
 -- when / open / target / close runs without an error, the targets resolve to visible frames, the
 -- when() gates as meant, and the real engine (GloweyLib Guide.lua) walks the tour to its end.
 -- Run by run.py, after the plugin's files have loaded and login has fired. Returns failures, report.
@@ -15,8 +15,25 @@ Check("guide and plugin loaded", Guide and F and ns.GuideSpec)
 if not (Guide and F and ns.GuideSpec) then return fails, report end
 
 local news = ns.GuideSpec.news
-local entry = news[1]
-Check("newest news is 1.12.0", entry and entry.version == "1.12.0", entry and entry.version)
+-- The newest: 1.13.0, lines only (today's features, each keyword in the accent).
+local newest = news[1]
+Check("newest news is 1.13.0", newest and newest.version == "1.13.0", newest and newest.version)
+Check("1.13.0: 9 lines, no tour", newest and type(newest.lines) == "table" and #newest.lines == 9 and newest.tour == nil,
+	newest and newest.lines and #newest.lines)
+for i, line in ipairs(newest and newest.lines or {}) do
+	Check("1.13.0 line " .. i .. " is text", type(line) == "string" and #line > 10, line)
+end
+local L0 = ns.L
+local joined = table.concat(newest and newest.lines or {}, " ")
+for _, word in ipairs({ L0["Open Catches and Clams"], L0["Bait to Use"], L0["Auto Reapply"], L0["Auto Eat"], L0["Wear Fishing Hat"],
+		L0["Open Catch"], L0["Apply Bait"] }) do
+	Check("1.13.0 names " .. word, joined:find(word, 1, true) ~= nil)
+end
+Check("then 1.12.0", news[2] and news[2].version == "1.12.0", news[2] and news[2].version)
+local entry
+for _, n in ipairs(news) do if n.version == "1.12.0" then entry = n end end
+Check("1.12.0 still listed", entry ~= nil)
+if not entry then return fails, report end
 Check("lines", type(entry.lines) == "table" and #entry.lines >= 5, entry.lines and #entry.lines)
 for i, line in ipairs(entry.lines) do
 	Check("line " .. i .. " is text", type(line) == "string" and #line > 10, line)
@@ -97,7 +114,7 @@ if standalone then
 	Check("options closed after the tour", not (_G.GloweyOptions and _G.GloweyOptions:IsShown()))
 end
 
--- 2. Two baits in bags and Put Best Bait On bound to F: the baits light, the best one is marked.
+-- 2. Two baits in bags and Apply Bait bound to F: the baits light, the best one is marked.
 FAKE_BAITS[6529] = 3
 FAKE_BAITS[6530] = 1
 FAKE_BINDINGS[F.BAIT_BINDING] = "F"
