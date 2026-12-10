@@ -4,7 +4,7 @@ package-as: DaylightFishing
 externals:
   Libs/GloweyLib:
     url: https://github.com/Glowey-Glow/GloweyLib.git
-    tag: v1.3.0
+    tag: v1.4.0
 
 # Kept in the repo, left out of the zip players download. LICENSE and AGENTS.md ship with it.
 ignore:
