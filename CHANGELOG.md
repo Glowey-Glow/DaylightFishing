@@ -1,7 +1,7 @@
 # Glowey's Fishing
 
 ## Unreleased
-- Tours: a click between two steps no longer reaches the window under the dim; a step that can't be shown ends the tour instead of leaving the screen dimmed (shared code, GloweyLib 1.4.0).
+- Tours: between two steps the dimmed screen no longer blocks clicks; a step that hits an error ends the tour instead of leaving the screen dimmed (shared code, GloweyLib 1.4.0).
 
 ## 1.13.0
 - Open Catches and Clams (new, Fishing > Fishing Menu, on by default): a fished clam, chest or trunk with loot in the bags puts an Open button right of the cast button; one press opens one. Nothing opens by itself; locked boxes are left out. In a fight the button keeps what it had and follows the bags once the fight ends.

@@ -146,6 +146,81 @@ Note("engine: " .. presses .. " cards shown")
 if standalone then Check("engine: all 5 cards shown (standalone)", presses == 5, presses) end
 Check("engine: menu hidden after", not (F.TourParts() and F.TourParts():IsShown()))
 
+-- 4. What the CHANGELOG says about tours (GloweyLib 1.4.0, Guide MINOR 6), on this tour:
+--    a) between two steps (Next pressed, the next card not drawn) the dim takes no click;
+--    b) a step whose part isn't there is skipped and the tour goes on to its end;
+--    c) a step whose look errors ends the tour and leaves no dim.
+-- (The harness's EnableMouse is a no-op: the dim's own records what the engine sets.)
+local function Layer()
+	local function find(f, seen)
+		if type(f) ~= "table" or seen[f] then return nil end
+		seen[f] = true
+		if rawget(f, "dim") and rawget(f, "edges") then return f end
+		for _, k in ipairs(rawget(f, "__kids") or {}) do local c = find(k, seen) if c then return c end end
+		return nil
+	end
+	return find(UIParent, {})
+end
+FAKE_BAITS[6529] = 3
+FAKE_BINDINGS[F.BAIT_BINDING] = "F"
+Check("gap: tour starts", Guide.Run("test_whatsnew"))
+local layer = Layer()
+Check("gap: the dim found", layer ~= nil)
+if layer then
+	rawset(layer, "EnableMouse", function(s, on) rawset(s, "__mouse", on and true or false) end)
+	RunTimers(2)
+	Check("gap: card 1 drawn, the dim blocks behind it", rawget(layer, "__mouse") == true, rawget(layer, "__mouse"))
+	Guide.Next()
+	Check("gap: Next pressed, card 2 not drawn: the dim takes no click", rawget(layer, "__mouse") == false, rawget(layer, "__mouse"))
+	RunTimers(2)
+	Check("gap: card 2 drawn, the dim blocks again", rawget(layer, "__mouse") == true, rawget(layer, "__mouse"))
+	Guide.Back()
+	Check("gap: Back, card 1 not drawn: the dim takes no click", rawget(layer, "__mouse") == false, rawget(layer, "__mouse"))
+	RunTimers(2)
+end
+Guide.Skip()
+RunTimers(1)
+Check("gap: tour over", not Guide.Running())
+FAKE_BAITS[6529] = nil
+FAKE_BINDINGS[F.BAIT_BINDING] = nil
+
+local realParts = F.TourParts
+-- b) No menu, no baits: every step's part is missing; each is skipped and the tour ends by itself.
+F.TourParts = nil
+local errs0 = #ERRORS
+Check("missing: tour starts", Guide.Run("test_whatsnew"))
+local presses2 = 0
+RunTimers(2)
+while Guide.Running() and presses2 < 10 do presses2 = presses2 + 1 Guide.Next() RunTimers(2) end
+Check("missing: the tour reaches its end", not Guide.Running(), presses2)
+Check("missing: no Lua errors", #ERRORS == errs0, ERRORS[#ERRORS])
+Check("missing: nothing dimmed after", not (layer and layer:IsShown()))
+F.TourParts = realParts
+
+-- c) A look that errors (the target a broken region): the tour ends at once, one report, no dim.
+local broken = setmetatable({}, { __index = function(_, k)
+	if k == "GetObjectType" then return function() return "Frame" end end
+	if k == "IsVisible" or k == "IsShown" or k == "GetRect" or k == "GetLeft" then
+		return function() error("test: broken region") end
+	end
+end })
+F.TourParts = function() return broken, {}, nil, nil end
+errs0 = #ERRORS
+Check("look error: tour starts", Guide.Run("test_whatsnew"))
+RunTimers(3)
+local reported = #ERRORS - errs0
+Check("look error: tour ended", not Guide.Running())
+Check("look error: nothing dimmed after", not (layer and layer:IsShown()))
+Check("look error: reported once", reported == 1, reported)
+for i = #ERRORS, errs0 + 1, -1 do table.remove(ERRORS, i) end   -- (the expected report)
+F.TourParts = realParts
+Check("look error: the tour runs again after", Guide.Run("test_whatsnew"))
+RunTimers(2)
+Guide.Skip()
+RunTimers(1)
+Check("end: tour over", not Guide.Running())
+Note("changelog checks: gap, missing part, look error")
+
 FAKE_BAITS[6529], FAKE_BAITS[6530] = nil, nil
 FAKE_BINDINGS[F.BAIT_BINDING] = nil
 return fails, report
