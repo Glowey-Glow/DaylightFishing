@@ -32,10 +32,21 @@ local Get = P.Get
 -- Recipes (GPL data addon; only these item numbers are used here). Not listed, because nothing
 -- shows them fished: the Dented, Waterlogged, Sealed and Heavy Crates (6351, 6352, 6357,
 -- 13874), the Small Barnacled, Thick-shelled and Soft-shelled clams
--- (5523, 5524, 15874) and the bloated fish. Add one only once it's seen fished on Forever.
+-- (5523, 5524, 15874). Add one only once it's seen fished on Forever.
 local CATCHES = {
 	-- Clams
 	[7973] = true,    -- Big-mouth Clam
+	-- Lootable bloated fish in Wowhead's Forever database.
+	[6643] = true,    -- Bloated Brilliant Smallfish
+	[6645] = true,    -- Bloated Mud Snapper
+	[6647] = true,    -- Bloated Bristle Whisker Catfish
+	[8366] = true,    -- Bloated Mithril Head Trout
+	[13881] = true,   -- Bloated Redgill
+	[13891] = true,   -- Bloated Whitescale Salmon
+	[21162] = true,   -- Bloated Oily Blackmouth
+	[21163] = true,   -- Bloated Firefin Snapper
+	[21164] = true,   -- Bloated Rockscale Cod
+	[21243] = true,   -- Bloated Glossy Mightfish
 	-- Chests and trunks
 	[6356] = true,    -- Battered Chest
 	[20708] = true,   -- Tightly Sealed Trunk
