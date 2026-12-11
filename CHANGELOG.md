@@ -1,6 +1,6 @@
 # Glowey's Fishing
 
-## Unreleased
+## 1.13.1
 - Tours: between two steps the dimmed screen no longer blocks clicks; a step that hits an error ends the tour instead of leaving the screen dimmed (shared code: GloweyLib v1.4.0).
 
 ## 1.13.0

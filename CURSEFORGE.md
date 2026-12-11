@@ -6,14 +6,8 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.13.0
-- **Open Catches and Clams:** an Open button beside the cast button opens fished clams, chests and trunks, one per press; also on the **Open Catch** key.
-- **Bait to Use:** pick the bait, or right-click a bait on the menu; the Wide-Brimmed Fishing Hat counts as one while worn.
-- **Food button:** eats the best fishing food (or the **Food to Use** pick); right-click picks from icons.
-- **Auto Reapply** and **Auto Eat:** the next cast press after the lure or Well Fed runs out puts the bait back on or eats.
-- **Wear Fishing Hat:** Fishing Mode puts a fishing hat on, and the old head item back after.
-- **Sound While Fishing:** a switch and a 1% volume slider each for effects, music and ambience.
-- **Key rows:** set Open Catch and Apply Bait straight from the options.
+## New in 1.13.1
+- **Tours:** the dimmed screen between two steps no longer blocks clicks; a step that hits an error ends the tour instead of leaving the screen dimmed.
 
 ---
 
