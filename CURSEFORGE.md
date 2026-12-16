@@ -6,10 +6,10 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.13.1
-- **Tours:** the dimmed screen between two steps no longer blocks clicks; a step that hits an error ends the tour instead of leaving the screen dimmed.
-
----
+## New in 1.13.2
+- **Journeyman Fishing:** asks character level 10, as Forever's trainers do.
+- **Daylight UI 3.0:** search and hints match its new options pages.
+- **Wait for Two Players:** an optional, safer update notice.
 
 ## Turn on Fishing Mode
 - click the **Fishing Mode** data text on your Daylight UI data bars;

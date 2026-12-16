@@ -1,5 +1,11 @@
 # Glowey's Fishing
 
+## 1.13.2
+- Updates: new Wait for Two Players switch (off by default). On, the newer-version notice waits until two different players have the newer version, so one player's test build never sets it off.
+- Daylight UI 3.0: the Home page's search finds Fishing's settings again while Glowey's plugins share the "Glowey's" entry, and picking one opens its page (shared code: GloweyLib Hub MINOR 5).
+- Next rank: Journeyman Fishing asks character level 10, as the trainers' windows show. Below it, the skill's tooltip and the trainer box say Needs level 10 instead of Ready to learn.
+- Daylight UI 3.0: the Fishing Mode data text hint and the Fishing Water switch name Daylight UI's new options pages (Minimap and info, Automations › Scenes).
+
 ## 1.13.1
 - Tours: between two steps the dimmed screen no longer blocks clicks; a step that hits an error ends the tour instead of leaving the screen dimmed (shared code: GloweyLib v1.4.0).
 

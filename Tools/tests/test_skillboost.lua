@@ -97,6 +97,26 @@ WORLD.gear = 5
 RunTimers(1)
 Check("hat put on: the number follows", Plain(Shown()) == "60 / 150 (65)", Shown())
 
+-- Journeyman Fishing asks level 10 (players' trainer windows, EG Link spell 7731): at Fishing 55 of 75 and
+-- level 8 the tooltip says so and nothing says Ready to learn; at level 10 it is ready.
+local function TipNow()
+	local got = {}
+	GameTooltip.AddLine = function(_, text) got[#got + 1] = tostring(text) end
+	F.SkillTooltip(menu.skillButton)
+	GameTooltip.AddLine = oldAdd
+	return table.concat(got, " | ")
+end
+WORLD.bags[0][1], WORLD.gear, WORLD.fishing, WORLD.cap, WORLD.level = nil, 0, 55, 75, 8
+Fire("SKILL_LINES_CHANGED")
+RunTimers(1)
+local tip = TipNow()
+Check("Journeyman at level 8: Needs level 10", tip:find(L["Needs level %d."]:format(10), 1, true) ~= nil, tip)
+Check("and not ready to learn", tip:find(L["Ready to learn."], 1, true) == nil, tip)
+WORLD.level = 10
+tip = TipNow()
+Check("at level 10: ready to learn", tip:find(L["Ready to learn."], 1, true) ~= nil, tip)
+WORLD.fishing, WORLD.cap, WORLD.level = 60, 150, 60
+
 F.Toggle(false)
 RunTimers(1)
 WORLD.gear, WORLD.lure, WORLD.lureEnd = 0, 0, 0

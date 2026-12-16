@@ -2415,11 +2415,12 @@ end
 -- Journeyman from any fishing trainer, Expert from a book sold in Booty Bay, Artisan from Nat
 -- Pagle's quest in Dustwallow Marsh. trainAt is the fishing skill a rank can be learned at, level
 -- the character level it asks for (nil where the page doesn't say; Journeyman's 50 is the game's
--- usual "25 before your cap").
+-- usual "25 before your cap"). Journeyman's level 10: players' recorded trainer windows (EG Link,
+-- Data from Efficient Games, https://efficient.games, CC BY 4.0; Journeyman Fishing 7731, 2026-12-14).
 local TOP_CAP = 300
 local RANKS = {
 	{ name = "Apprentice", title = L["Apprentice Fishing - Up to %d"], cap = 75, trainAt = 0, how = "trainer" },
-	{ name = "Journeyman", title = L["Journeyman Fishing - Up to %d"], cap = 150, trainAt = 50, how = "trainer" },
+	{ name = "Journeyman", title = L["Journeyman Fishing - Up to %d"], cap = 150, trainAt = 50, level = 10, how = "trainer" },
 	{ name = "Expert", title = L["Expert Fishing - Up to %d"], cap = 225, trainAt = 125, level = 20, how = "book",
 	  item = 16083, itemName = "Expert Fishing - The Bass and You", price = 10000, who = "Old Man Heming",
 	  spot = { map = 1434, x = 27.4, y = 77.0, zone = "Booty Bay", area = 35 } },
@@ -4100,7 +4101,7 @@ local function NoDaylight() return ns.standalone == true end
 
 local pages = {
 	{ id = "fishing", label = ns.GameText("PROFESSIONS_FISHING", L["Fishing"]),
-	  desc = L["Turn on: the %s data text (Info Panel) or /fish."]:format(Pop(L["Fishing Mode"])),
+	  desc = L["Turn on: the %s data text (Minimap and info) or /fish."]:format(Pop(L["Fishing Mode"])),
 	  groups = {
 		{ label = L["Fishing Mode"], items = {
 			-- (Short button words: the row's label says the rest. A function text is read again each
@@ -4187,7 +4188,7 @@ local pages = {
 			  desc = L["Chat windows, tabs and the chat box stay."],
 			  disabled = function(get) return get("fadeUI") == false end },
 			{ type = "toggle", key = "hideWater", label = L["Hide Daylight UI's Fishing Water"], hidden = NoDaylight,
-			  desc = L["The water and bobber at the screen's bottom, during Fishing Mode only. Daylight UI's own switch: Quality of Life."] },
+			  desc = L["The water and bobber at the screen's bottom, during Fishing Mode only. Daylight UI's own switch: Automations › Scenes."] },
 		} },
 		{ label = L["Sound While Fishing"], items = {
 			{ type = "toggle", key = "sound", label = L["Set the Sound for Fishing"],
