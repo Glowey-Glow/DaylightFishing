@@ -6,12 +6,10 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.14.0
-- **Fishing Guide:** click Here on the menu. The zone's catches and quest levels, zones for the level, the next rank.
-- **Here:** the zone's three most caught items on the menu's bottom row.
-- **Catch Log:** casts, catches and getaways per zone, counts only, all characters.
-- **Two options pages:** Fishing (basics and four keys) and More.
-- **Safety:** dying ends Fishing Mode; game windows show through the faded UI; settings go back at logout.
+## New in 1.14.1
+- **Zone skill on the menu:** with Classic Zone Skill on, the menu's top row shows the zone's skill, colored against your Fishing (bonus included): red, orange, yellow, green, gray.
+- **Fishing Guide:** the Classic Data line's number takes the same color.
+- **Cleaner bottom row:** the catch icons stand alone, clear of the Cast and Weapon Swap labels; Few Records moved to their hover.
 
 ## Turn on Fishing Mode
 - click the **Fishing Mode** data text on your Daylight UI data bars;
@@ -31,7 +29,7 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 - **A catch counter** for the session (hover it for the totals, click it for the list).
 - **Fishing skill:** the menu's top row shows the skill against the rank's cap. Click it to see where to learn the next rank, and click a place for a waypoint.
 - **Here:** the menu's bottom row shows the zone's three most caught items and their share of the catches. Hover an item for its count.
-- **Fishing Guide:** click Here. The zone and its quest levels, the skill and level, each catch's share (rare ones as icons), the Catch Log's catches and getaways at the current skill, zones on the same continent that fit the level (click: waypoint) and the next rank. **Classic Zone Skill** (off by default) adds the zone's skill from Classic data; **Pools (Classic Data)** shows when Glowey's Recipes is installed.
+- **Fishing Guide:** click the catch icons. The zone and its quest levels, the skill and level, each catch's share (rare ones as icons), the Catch Log's catches and getaways at the current skill, zones on the same continent that fit the level (click: waypoint) and the next rank. **Classic Zone Skill** (off by default) adds the zone's skill from Classic data, colored against your Fishing, here and on the menu's top row; **Pools (Classic Data)** shows when Glowey's Recipes is installed.
 - **Catch Log:** casts, catches, fish that got away and the items caught, per zone and skill band, for all characters on the account. Counts and item numbers only. **Log Catches** turns it off, **Clear Log** deletes it.
 
 **Pulled into a fight?** Fishing Mode ends ("Combat Detected, Exiting Fishing Mode") and stays off. The main hand and off hand (a one-hand and shield too) go back on at once, and the weapons always come back however Fishing Mode ends. **Dying** ends it too; the weapons go back on once alive again. **Game windows** (the world map, the game menu, vendors, trainers, mailboxes...) bring the faded UI back while open. **Logging out** in Fishing Mode puts the sound and game settings back.

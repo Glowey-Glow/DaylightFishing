@@ -44,8 +44,8 @@ local function optionsOpen() return D.OptionsPanel.IsShown() == true end
 check("on Daylight UI (not standalone)", ns.standalone ~= true and Guide ~= nil)
 local entry
 for _, n in ipairs(ns.GuideSpec.news) do if n.version == "1.12.0" then entry = n end end
-check("newest news 1.14.0, then 1.13.0, then 1.12.0", ns.GuideSpec.news[1].version == "1.14.0"
-	and ns.GuideSpec.news[2].version == "1.13.0" and ns.GuideSpec.news[3] == entry)
+check("newest news 1.14.1, then 1.14.0, 1.13.0, 1.12.0", ns.GuideSpec.news[1].version == "1.14.1" and ns.GuideSpec.news[2].version == "1.14.0"
+	and ns.GuideSpec.news[3].version == "1.13.0" and ns.GuideSpec.news[4] == entry)
 local steps = entry.tour.steps
 check("the 1.12.0 tour has 5 steps", #steps == 5, #steps)
 
@@ -101,7 +101,11 @@ local function start()
 		if _G.DaylightUIInstaller and _G.DaylightUIInstaller:IsShown() then _G.DaylightUIInstaller:Hide() end
 		Advance(0.1)
 	end
-	Guide.News(true)
+	-- (As after an update from 1.11: every newer version listed, 1.12.0's tour among them. News(true)
+	-- lists only the newest 3 (GloweyLib Guide NEWS_MAX), which since 1.14.1 leaves 1.12.0 out.)
+	local db = _G.DaylightFishingDB and _G.DaylightFishingDB.guide
+	if db then db.newsSeen = "1.11.0" end
+	Guide.News(false)
 	Advance(0.5)
 	local okR = Guide.Run(Guide.NEWS_TOUR, false) == true
 	Advance(1.5)

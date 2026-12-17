@@ -15,8 +15,14 @@ Check("guide and plugin loaded", Guide and F and ns.GuideSpec)
 if not (Guide and F and ns.GuideSpec) then return fails, report end
 
 local news = ns.GuideSpec.news
--- The newest: 1.14.0, lines only (the redesign: Here, Fishing Guide, Catch Log, two pages, the data credit).
-local n114 = news[1]
+-- The newest: 1.14.1, two lines (the zone skill on the menu, the bottom row).
+local n1141 = news[1]
+Check("newest news is 1.14.1", n1141 and n1141.version == "1.14.1", n1141 and n1141.version)
+Check("1.14.1: 2 lines, no tour", n1141 and type(n1141.lines) == "table" and #n1141.lines == 2 and n1141.tour == nil,
+	n1141 and n1141.lines and #n1141.lines)
+Check("1.14.1 names Classic Zone Skill", table.concat(n1141 and n1141.lines or {}, " "):find(ns.L["Classic Zone Skill"], 1, true) ~= nil)
+-- Then 1.14.0, lines only (the redesign: Here, Fishing Guide, Catch Log, two pages, the data credit).
+local n114 = news[2]
 Check("newest news is 1.14.0", n114 and n114.version == "1.14.0", n114 and n114.version)
 Check("1.14.0: 7 lines, no tour", n114 and type(n114.lines) == "table" and #n114.lines == 7 and n114.tour == nil,
 	n114 and n114.lines and #n114.lines)
@@ -30,7 +36,7 @@ for _, word in ipairs({ ns.L["Here"], ns.L["Fishing Guide"], ns.L["Catch Log"], 
 end
 
 -- Then 1.13.0, lines only (its features, each keyword in the accent).
-local newest = news[2]
+local newest = news[3]
 Check("then 1.13.0", newest and newest.version == "1.13.0", newest and newest.version)
 Check("1.13.0: 9 lines, no tour", newest and type(newest.lines) == "table" and #newest.lines == 9 and newest.tour == nil,
 	newest and newest.lines and #newest.lines)
@@ -43,7 +49,7 @@ for _, word in ipairs({ L0["Open Catches"], L0["Bait to Use"], L0["Auto Reapply"
 		L0["Apply Bait"] }) do
 	Check("1.13.0 names " .. word, joined:find(word, 1, true) ~= nil)
 end
-Check("then 1.12.0", news[3] and news[3].version == "1.12.0", news[3] and news[3].version)
+Check("then 1.12.0", news[4] and news[4].version == "1.12.0", news[4] and news[4].version)
 local entry
 for _, n in ipairs(news) do if n.version == "1.12.0" then entry = n end end
 Check("1.12.0 still listed", entry ~= nil)

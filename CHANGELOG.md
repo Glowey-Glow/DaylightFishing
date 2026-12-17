@@ -1,6 +1,6 @@
 # Glowey's Fishing
 
-## Unreleased
+## 1.14.1
 - Fishing menu: the bottom row has room of its own below the Cast and Weapon Swap labels, and the catches-here icons stand alone (the words Here and Few Records moved to their hover).
 - Fishing menu: with Classic Zone Skill on, the top row shows the zone's skill (Zone 75) in the gathering colors against Fishing with its bonus: red under it, then orange, yellow at +25, green at +50, gray at +100. Hovering the skill row says the same.
 - Fishing Guide: the Classic Data line's number takes the same color.

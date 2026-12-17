@@ -91,6 +91,17 @@ local function NewsLines113()
 	for k, line in ipairs(lines) do news113[k] = line end
 	return news113
 end
+-- 1.14.1's lines, the same way.
+local news1141 = {}
+local function NewsLines1141()
+	for k in pairs(news1141) do news1141[k] = nil end
+	local lines = {
+		string.format(L["%s: the zone's skill on the menu's top row, in the gathering colors."], Pop(L["Classic Zone Skill"])),
+		L["Menu's bottom row: icons only, clear of the labels above."],
+	}
+	for k, line in ipairs(lines) do news1141[k] = line end
+	return news1141
+end
 -- 1.14.0's lines, the same way.
 local news114 = {}
 local function NewsLines114()
@@ -115,6 +126,7 @@ do
 		NewsLines()
 		NewsLines113()
 		NewsLines114()
+		NewsLines1141()
 		-- (The welcome's line with the fishing key's own name: the settings are read by now.)
 		local P = ns.Parts
 		local key = P and P.KeyText and P.KeyText()
@@ -126,6 +138,7 @@ end
 
 -- What changed, newest first: shown once after an update ("What's new" in the options shows them again).
 local NEWS = {
+	{ version = "1.14.1", lines = NewsLines1141() },
 	{ version = "1.14.0", lines = NewsLines114() },
 	{ version = "1.13.0", lines = NewsLines113() },
 	{ version = "1.12.0", lines = NewsLines(),
