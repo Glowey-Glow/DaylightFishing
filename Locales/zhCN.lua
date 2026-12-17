@@ -438,6 +438,7 @@ L["Deletes the logged counts."] = "删除已记录的计数。"
 -- The Here strip (Waters.lua)
 L["Here"] = "此处"
 L["Few Records"] = "记录很少"
+L["Zone %s"] = "区域 %s"
 L["No Records"] = "无记录"
 L["%d of %d catches here. Pools included."] = "此处 %d / %d 次渔获。含鱼群。"
 L["%d of %d logged catches here."] = "此处 %d / %d 次已记录渔获。"

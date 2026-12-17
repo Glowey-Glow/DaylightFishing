@@ -5,7 +5,7 @@
 --  A  Stranglethorn Vale (EG Link: 328 catches): three icons, the most caught first, each with its
 --     share: Oily Blackmouth 24%, Firefin Snapper 14%, Iron Bound Trunk 14%. Hover: the item and
 --     "80 of 328 catches here. Pools included."; the strip's own hover carries the credit.
---  B  Hillsbrad Foothills (34): the icons, no share, "Few Records".
+--  B  Hillsbrad Foothills (34): the icons, no share; "Few Records" in the hover, not the row (1.14.1).
 --  C  Westfall (no records): "No Records", no icon. A zone change is followed (ZONE_CHANGED_NEW_AREA).
 --  D  Elwynn Forest (EG Link 19) after 60 logged catches: the log's numbers (it holds more), with
 --     a share, and its hover says Logged.
@@ -98,7 +98,7 @@ local function Shown()
 end
 
 -- A
-Check("A: Here", Plain(strip.label:GetText()) == L["Here"])
+Check("A: no Here word in the row (1.14.1)", not strip.label:IsShown())
 Check("A: Stranglethorn Vale: three icons with shares", Shown() == "6358=24% 6359=14% 21150=14%", Shown())
 Check("A: no note at 50+", not strip.note:IsShown())
 Check("A: the icon's texture is the item's", strip.icons[1].icon:GetTexture() == "icon:6358", strip.icons[1].icon:GetTexture())
@@ -113,7 +113,10 @@ GameTooltip:Hide()
 CUR_MAP = 1424
 Fire("ZONE_CHANGED_NEW_AREA")
 Check("B: Hillsbrad Foothills: icons without shares", Shown() == "21071 6361 6358", Shown())
-Check("B: Few Records", strip.note:IsShown() and strip.note:GetText() == L["Few Records"], strip.note:GetText())
+Check("B: no note in the row (1.14.1)", not strip.note:IsShown(), strip.note:GetText())
+strip:GetScript("OnEnter")(strip)
+Check("B: the hover says Few Records", Tip():find(L["Few Records"], 1, true) ~= nil, Tip())
+GameTooltip:Hide()
 
 -- C
 CUR_MAP = 1436
@@ -308,9 +311,38 @@ if gatherFile then
 	if MODE == "dui" then DaylightUI:Set(ADDON_NAME, "classicSkill", true) else GloweyHost.impl.Set(ADDON_NAME, "classicSkill", true) end
 	RunTimers(1)
 	Check("K: on: the Classic line", panel.classic:IsShown() and Plain(panel.classic:GetText()) == L["Classic Data: every bite lands at Fishing %d."]:format(225), panel.classic:GetText())
+	-- (1.14.1: the number in the game's gathering colors against Fishing with its bonus, as Glowey's
+	-- Recipes colors fishing: red under it, orange, yellow at +25, green at +50, gray at +100.)
+	local function Hue(t) return (tostring(t or ""):match("|c(%x%x%x%x%x%x%x%x)225|r")) end
+	local function HexOf(r, g, b) return ("ff%02x%02x%02x"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5)) end
+	local was, wasGear = WORLD.fishing, WORLD.gear
+	local hues = {}
+	for _, at in ipairs({ { 200, 0 }, { 230, 0 }, { 200, 55 }, { 280, 0 }, { 300, 30 } }) do
+		WORLD.fishing, WORLD.gear = at[1], at[2]
+		Fire("SKILL_LINES_CHANGED")
+		hues[#hues + 1] = Hue(panel.classic:GetText()) or "none"
+	end
+	WORLD.fishing, WORLD.gear = was, wasGear
+	Fire("SKILL_LINES_CHANGED")
+	local want = { HexOf(NS.Host.Color("BAD")), HexOf(1, 0.5, 0.25), HexOf(1, 1, 0), HexOf(0.25, 0.75, 0.25), HexOf(0.5, 0.5, 0.5) }
+	-- (The harness has no DIFFICULTY_COLOR globals unless run.py gives them: read what the code reads.)
+	for i, name in ipairs({ false, "DIFFICULT_DIFFICULTY_COLOR", "FAIR_DIFFICULTY_COLOR", "EASY_DIFFICULTY_COLOR", "TRIVIAL_DIFFICULTY_COLOR" }) do
+		local t = name and rawget(_G, name)
+		if type(t) == "table" and t.r then want[i] = HexOf(t.r, t.g, t.b) end
+	end
+	Check("K: the number's color by skill (200 red, 230 orange, 200+55 yellow: the bonus counts, 280 green, 300+30 gray)",
+		table.concat(hues, " ") == table.concat(want, " "), table.concat(hues, " ") .. " / " .. table.concat(want, " "))
+	-- The menu's top row: "Zone 225", colored the same; the skill row's hover carries the Classic line.
+	Check("K: the menu shows Zone 225", Plain(menu.skillMax:GetText()) == L["Zone %s"]:format("225"), menu.skillMax:GetText())
+	Check("K: the menu's number colored as the guide's", Hue(menu.skillMax:GetText()) ~= nil and Hue(menu.skillMax:GetText()) == Hue(panel.classic:GetText()),
+		tostring(menu.skillMax:GetText()))
+	menu.skillButton:GetScript("OnEnter")(menu.skillButton)
+	Check("K: the skill hover has the Classic line", Tip():find(L["Classic Data: every bite lands at Fishing %d."]:format(225), 1, true) ~= nil, Tip())
+	GameTooltip:Hide()
 	if MODE == "dui" then DaylightUI:Set(ADDON_NAME, "classicSkill", false) else GloweyHost.impl.Set(ADDON_NAME, "classicSkill", false) end
 	RunTimers(1)
 	Check("K: off: the Classic line gone", not panel.classic:IsShown())
+	Check("K: off: no Zone on the menu", (menu.skillMax:GetText() or "") == "", menu.skillMax:GetText())
 	-- (Log Catches off in a zone with no records: the open guide's note follows, no manual draw.)
 	CUR_MAP = 1436
 	Fire("ZONE_CHANGED")

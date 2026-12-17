@@ -438,6 +438,7 @@ L["Deletes the logged counts."] = "기록된 숫자를 지웁니다."
 -- The Here strip (Waters.lua)
 L["Here"] = "여기"
 L["Few Records"] = "기록 적음"
+L["Zone %s"] = "지역 %s"
 L["No Records"] = "기록 없음"
 L["%d of %d catches here. Pools included."] = "이곳 낚은 수 %d / %d. 물고기 떼 포함."
 L["%d of %d logged catches here."] = "이곳 기록된 낚은 수 %d / %d."

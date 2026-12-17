@@ -441,6 +441,7 @@ L["Deletes the logged counts."] = "Удаляет записанные числ�
 -- The Here strip (Waters.lua)
 L["Here"] = "Здесь"
 L["Few Records"] = "Мало данных"
+L["Zone %s"] = "Зона %s"
 L["No Records"] = "Нет данных"
 L["%d of %d catches here. Pools included."] = "%d из %d уловов здесь. Косяки учтены."
 L["%d of %d logged catches here."] = "%d из %d записанных уловов здесь."

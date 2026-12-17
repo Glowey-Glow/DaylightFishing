@@ -105,6 +105,71 @@ function Guide.ClassicSkill(zone)
 	return math.max(1, f[1] + 95)
 end
 
+-- The zone skill's color against the Fishing the player has now (rank plus the bonus from gear, lure
+-- and food): the game's gathering colors, as Glowey's Recipes colors fishing (Gathering.lua
+-- G.Difficulty): red under the skill every bite lands at, then the game's orange, yellow at + 25,
+-- green at + 50, gray at + 100. The colors are the client's DIFFICULT_, FAIR_, EASY_ and
+-- TRIVIAL_DIFFICULTY_COLOR (GlobalColor rows 103-100, used by Blizzard_NamePlates'
+-- blizzard_nameplatelevelframe.lua), else their values; red is the look's BAD ink.
+function Guide.Difficulty(have, need)
+	if not have or have < need then return 0 end
+	if have < need + 25 then return 1 end
+	if have < need + 50 then return 2 end
+	if have < need + 100 then return 3 end
+	return 4
+end
+local DIFF = { "DIFFICULT_DIFFICULTY_COLOR", "FAIR_DIFFICULTY_COLOR", "EASY_DIFFICULTY_COLOR", "TRIVIAL_DIFFICULTY_COLOR" }
+local DIFF_FALLBACK = { { 1, 0.5, 0.25 }, { 1, 1, 0 }, { 0.25, 0.75, 0.25 }, { 0.5, 0.5, 0.5 } }
+local function Hex(r, g, b)
+	local function c(v) return math.max(0, math.min(255, math.floor((v or 1) * 255 + 0.5))) end
+	return ("ff%02x%02x%02x"):format(c(r), c(g), c(b))
+end
+function Guide.DiffRGB(d)
+	if d == 0 then return ns.Host.Color("BAD") end
+	local t = DIFF[d] and rawget(_G, DIFF[d])
+	if type(t) == "table" and type(t.r) == "number" then return t.r, t.g, t.b end
+	local f = DIFF_FALLBACK[d] or DIFF_FALLBACK[4]
+	return f[1], f[2], f[3]
+end
+-- The number in its color, against the skill now (nil: no Fishing, the number plain).
+function Guide.Colored(need)
+	local rank, _, mod = P.Skill()
+	if type(rank) ~= "number" then return tostring(need) end
+	return ("|c%s%d|r"):format(Hex(Guide.DiffRGB(Guide.Difficulty(rank + (mod or 0), need))), need)
+end
+-- The Classic line's text, its number colored ("Classic Data: every bite lands at Fishing 75.").
+function Guide.ClassicLine(need)
+	local tpl = L["Classic Data: every bite lands at Fishing %d."]:gsub("%%d", "%%s", 1)
+	return tpl:format(Guide.Colored(need))
+end
+
+-- The fishing menu's top row, right: "Zone 75", the zone skill in its color (Classic Zone Skill on and
+-- Classic data for the zone; empty otherwise). Drawn with the Here strip (zone, skill, setting) and
+-- the skill row (Core.lua UpdateSkill: the bonus).
+local function ZoneNeed()
+	local zone = Waters.Zone()
+	return P.Get("classicSkill") == true and zone and Guide.ClassicSkill(zone) or nil
+end
+-- The skill row's hover line: the Classic line, colored; nil when the menu shows no zone skill.
+function Waters.ZoneLine()
+	local need = ZoneNeed()
+	if not need or type((P.Skill())) ~= "number" then return nil end
+	return Guide.ClassicLine(need)
+end
+function Waters.MenuZone(menu)
+	local t = menu and menu.skillMax
+	if not t then return end
+	local need = ZoneNeed()
+	if not need or type((P.Skill())) ~= "number" then
+		t:SetText("")
+		return
+	end
+	t:SetText(L["Zone %s"]:format(Guide.Colored(need)))
+	t:SetTextColor(ns.Host.Color("LABEL"))
+	-- (Its plain text too, for measuring: Core.lua Fishing.ZoneFit.)
+	return L["Zone %s"]:format(tostring(need))
+end
+
 -- ---------------------------------------------------------------------------------------------
 -- What the panel says
 -- ---------------------------------------------------------------------------------------------
@@ -409,7 +474,7 @@ function Guide.Draw()
 	y = FontAt(panel.skill, y, 3)
 	local classic = P.Get("classicSkill") == true and zone and Guide.ClassicSkill(zone) or nil
 	if classic then
-		panel.classic:SetText(L["Classic Data: every bite lands at Fishing %d."]:format(classic))
+		panel.classic:SetText(Guide.ClassicLine(classic))
 		y = FontAt(panel.classic, y, 3)
 	else
 		panel.classic:Hide()
@@ -605,6 +670,7 @@ function Waters.BuildMore(strip)
 	end
 end
 function Waters.DrawMore(strip, x)
+	if ns.Parts.ZoneFit then ns.Parts.ZoneFit() end
 	strip.more:ClearAllPoints()
 	strip.more:SetPoint("LEFT", strip, "LEFT", x + 4, 0)
 	return x + 12

@@ -445,6 +445,16 @@ def check_skill_fit():
             tightest = min(tightest, (spare, "%s %a" % (loc, word)))
             if spare < 8:
                 fails.append("skill row %s: %a leaves %.0f px" % (loc, word, spare))
+            # (1.14.1: "Zone 300" at the right, 8 px clear, the X's 20 px kept: Core.lua Fishing.ZoneFit.
+            # Must fit while leveling ("Fishing"); at "Fishing Maxed" the code may drop it.)
+            zone = font.getlength(have.get("Zone %s", "Zone %s").replace("%s", "300"))
+            zspare = (300 - 10 - 20) - (10 + font.getlength(word) + 12) - 8 - zone
+            if k == "Fishing":
+                tightest = min(tightest, (zspare, "%s %a + Zone" % (loc, word)))
+                if zspare < 0:
+                    fails.append("skill row %s: %a with Zone: %.0f px too wide" % (loc, word, -zspare))
+            elif zspare < 0:
+                print("skill row [fit]: %s %a: Zone dropped at Maxed (%.0f px short)" % (loc, word, -zspare))
     print("skill row [fit]: %d languages, tightest %.0f px spare (%s), %d too tight" % (len(LOCALES) + 1, tightest[0], tightest[1], len(fails)))
     return fails
 
@@ -485,10 +495,10 @@ def check_here_fit():
         font = ImageFont.truetype(fonts.get(loc, fonts["latin"]), 10)
         w = lambda k: font.getlength(have.get(k, k))
         catch = 10 + font.getlength(have.get("%d Caught", "%d Caught").replace("%d", "999")) + 16
-        here = w("Here") + 6
-        states = {"shares": here + 3 * (14 + 2) + 3 * (font.getlength("100%") + 6) - 6,
-                  "few": here + 3 * (14 + 2 + 2) + 2 + w("Few Records"),
-                  "none": here + w("No Records")}
+        # (1.14.1: no "Here" word or "Few Records" in the row: Waters.lua Draw.)
+        states = {"shares": 3 * (14 + 2) + 3 * (font.getlength("100%") + 6) - 6,
+                  "few": 3 * (14 + 2 + 2) - 2,
+                  "none": w("No Records")}
         for state, width in states.items():
             spare = 300 - 10 - (width + 12) - 4 - catch
             tightest = min(tightest, (spare, "%s %s" % (loc, state)))

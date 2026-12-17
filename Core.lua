@@ -812,7 +812,8 @@ function UpdateMenu(fromBags)
 	-- (The Here strip, right of the catch count: Waters.lua. Same row, same size.)
 	if ns.Waters then ns.Waters.Place(menu) end
 	UpdateSkill()
-	menu:SetSize(width, -top + CAST_SIZE + 30)
+	-- (1.14.1: 40, not 30: the bottom row clear of the Cast and Weapon Swap labels above it.)
+	menu:SetSize(width, -top + CAST_SIZE + 40)
 	SkinWindow(menu)
 	-- (The catch list beside it, once the menu has its size: only when that or the catch changed.)
 	RefreshPanel(true)
@@ -1716,6 +1717,8 @@ ns.Parts = { Get = Get, IconButton = IconButton, SkinWindow = SkinWindow, Print 
 	UpdateSkill = function()
 		if menu and menu:IsShown() and UpdateSkill then UpdateSkill() end
 	end,
+	-- (WatersGuide.lua: the zone skill on the top row, drawn with the Here strip. Text only.)
+	ZoneFit = function() if Fishing.ZoneFit then Fishing.ZoneFit() end end,
 	Relayout = function()
 		if menu and menu:IsShown() and not InCombatLockdown() then UpdateMenu() end
 	end,
@@ -2580,6 +2583,21 @@ local function CanLearn(rank, skill)
 	return not rank.level or (UnitLevel("player") or 0) >= rank.level
 end
 
+-- The top row's right: the zone skill, "Zone 75" in its color (WatersGuide.lua Waters.MenuZone),
+-- only where it fits beside the skill's text and chevron (8 px apart, the X's 20 px kept), at the
+-- menu's narrowest (WIDTH): "Fishing Maxed" in a long language may leave no room.
+function Fishing.ZoneFit()
+	if not (menu and menu.skillMax) then return end
+	if not (ns.Waters and ns.Waters.MenuZone) then menu.skillMax:SetText("") return end
+	local plain = ns.Waters.MenuZone(menu)
+	if not plain then return end
+	-- (Measured on the plain words, then shown colored.)
+	local colored = menu.skillMax:GetText()
+	menu.skillMax:SetText(plain)
+	local room = WIDTH - PAD - 20 - (PAD + math.ceil(menu.skillText:GetStringWidth()) + 4 + 8) - 8
+	menu.skillMax:SetText(math.ceil(menu.skillMax:GetStringWidth()) > room and "" or colored)
+end
+
 function UpdateSkill()
 	if not menu or not menu.skillBar then return end
 	local skill, cap = FishingSkill()
@@ -2605,6 +2623,7 @@ function UpdateSkill()
 	end
 	menu.skillText:SetText(((cap and cap >= TOP_CAP) and L["Fishing Maxed"] or name) .. "  " .. text)
 	menu.skillText:SetTextColor(TextColor("LABEL"))
+	Fishing.ZoneFit()
 	bar:SetMinMaxValues(0, math.max(1, cap or skill))
 	bar:SetValue(skill)
 	local rank = NextRank(skill, cap)
@@ -2722,10 +2741,15 @@ function Fishing.SkillTooltip(anchor)
 		if not rank then
 			t.Line(L["Fishing Maxed"], "TITLE")
 			if boost then t.Line(boost, "VALUE") end
+			local zoneLine = ns.Waters and ns.Waters.ZoneLine and ns.Waters.ZoneLine()
+			if zoneLine then t.Line(zoneLine, "TEXT", true) end
 			return
 		end
 		t.Line(RankTitle(rank), "TITLE")
 		if boost then t.Line(boost, "VALUE") end
+		-- (Classic Zone Skill: the zone's line, its number colored as the menu's "Zone 75".)
+		local zoneLine = ns.Waters and ns.Waters.ZoneLine and ns.Waters.ZoneLine()
+		if zoneLine then t.Line(zoneLine, "TEXT", true) end
 		t.Line(HowText(rank), "TEXT", true)
 		if CanLearn(rank, skill) then t.Line(L["Ready to learn."], "GOOD") end
 		t.Line(L["Click: where to go"], "OFF")

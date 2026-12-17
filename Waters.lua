@@ -249,9 +249,11 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- The Here strip: the bottom row of the fishing menu, right of the catch count (the menu's size
 -- never changes for it: it holds secure buttons). Text and textures only once made.
---   n >= 50:        Here [i] 24%  [i] 14%  [i] 14%
---   under 50:       Here [i] [i] [i]  Few Records
---   none:           Here  No Records
+--   n >= 50:        [i] 24%  [i] 14%  [i] 14%  >
+--   under 50:       [i] [i] [i]  >          (hover: Few Records)
+--   none:           No Records  >
+-- (1.14.1: the word "Here" lives in the hover's title only; the row stays short, clear of the
+-- Weapon Swap label above it.)
 -- ---------------------------------------------------------------------------------------------
 
 local strip
@@ -282,8 +284,13 @@ local function StripTip(self)
 	else
 		line = L["No records here yet."]
 	end
+	if rec and rec.n < Waters.ENOUGH then line = { L["Few Records"], line } end
 	-- (EG Link's records carry their credit: CC BY 4.0.)
-	local text = (rec and rec.from == "eg") and { line, L["Data from Efficient Games, CC BY 4.0."] } or line
+	local text = line
+	if rec and rec.from == "eg" then
+		text = type(line) == "table" and { line[1], line[2] } or { line }
+		text[#text + 1] = L["Data from Efficient Games, CC BY 4.0."]
+	end
 	ns.Host.Tip(self, L["Here"], text, Waters.StripHint and Waters.StripHint() or nil, "ANCHOR_TOP")
 end
 
@@ -323,9 +330,8 @@ function Waters.Draw()
 	if not strip then return end
 	local rec = Waters.Here(Waters.Zone())
 	strip.rec = rec
-	local x = math.ceil(strip.label:GetStringWidth()) + GAP
-	strip.label:ClearAllPoints()
-	strip.label:SetPoint("LEFT", strip, "LEFT", 0, 0)
+	local x = 0
+	strip.label:Hide()
 	local shown = rec and math.min(3, #rec.items) or 0
 	local enough = rec and rec.n >= Waters.ENOUGH
 	for i, b in ipairs(strip.icons) do
@@ -353,12 +359,15 @@ function Waters.Draw()
 			b.pct:Hide()
 		end
 	end
-	if not enough then
-		strip.note:SetText(rec and ns.L["Few Records"] or ns.L["No Records"])
+	if shown == 0 then
+		strip.note:SetText(ns.L["No Records"])
 		strip.note:ClearAllPoints()
-		strip.note:SetPoint("LEFT", strip, "LEFT", x + (shown > 0 and 2 or 0), 0)
+		strip.note:SetPoint("LEFT", strip, "LEFT", 0, 0)
 		strip.note:Show()
-		x = x + (shown > 0 and 2 or 0) + math.ceil(strip.note:GetStringWidth())
+		x = math.ceil(strip.note:GetStringWidth())
+	elseif not enough then
+		strip.note:Hide()
+		x = x - 2
 	else
 		strip.note:Hide()
 		x = x - GAP
