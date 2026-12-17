@@ -180,7 +180,7 @@ ns.GuideSpec = {
 		end
 		return false
 	end,
-	intro = L["Fishing Mode: pole on, sound set for fishing, one key to cast and hook. Turn it on with the Fishing Mode data text or /fish."],
+	intro = L["Fishing Mode: pole on, sound set for fishing, one key to cast and hook. Start: /fish or equip a pole."],
 	takes = function()
 		return {
 			L["Weapons: the best fishing pole goes on; weapons return when Fishing Mode ends."],
@@ -216,10 +216,10 @@ Guide.AddTour("fishing", {
 		if Active() then
 			return L["Pole in hand, sound set for fishing. Weapons go back on when it ends."]
 		end
-		return L["Turn it on with the Fishing Mode data text or macro: the pole goes on and this menu shows under the character."]
+		return L["Start with /fish or by equipping a pole: the pole goes on and this menu shows under the character."]
 	  end,
 	  key = function()
-		if Active() then return L["Turn Fishing Mode off with the X, the data text or /fish."] end
+		if Active() then return L["Turn Fishing Mode off with the X or /fish."] end
 		return L["/fish turns Fishing Mode on or off."]
 	  end,
 	  part = function() local menu = Parts() return menu end },

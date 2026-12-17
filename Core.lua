@@ -204,12 +204,14 @@ local function FishingSkill()
 			if type(rank) == "number" then return rank, cap, type(mod) == "number" and mod or 0 end
 		end
 	end
-	if GetNumSkillLines and GetSkillLineInfo then
-		local want = FishingName()
-		for i = 1, GetNumSkillLines() do
-			-- (The old call: name, header, expanded, rank, temp points, modifier, max rank.)
-			local name, header, _, rank, _, mod, cap = GetSkillLineInfo(i)
-			if not header and name == want then return rank, cap, type(mod) == "number" and mod or 0 end
+	-- (Else the documented skill-line call, skill line 356 Fishing: C_SkillInfo.GetSkillLineInfoByID,
+	-- SkillInfoDocumentation.lua, SkillLineAttributes rank / maxRank / modifier; Blizzard's own use:
+	-- Camelot paperdollframe.lua:730-737. A rank under 1 is not a learned skill.)
+	local S = C_SkillInfo
+	if S and S.GetSkillLineInfoByID then
+		local ok, info = pcall(S.GetSkillLineInfoByID, 356)
+		if ok and type(info) == "table" and type(info.rank) == "number" and info.rank > 0 then
+			return info.rank, info.maxRank, type(info.modifier) == "number" and info.modifier or 0
 		end
 	end
 end
@@ -1567,6 +1569,13 @@ local function Enter(resuming)
 		Print(L["Fishing Mode can't start in a fight."])
 		return
 	end
+	-- No Fishing learned (never, or unlearned): the pole can still be worn (ItemSparse 6256 asks no
+	-- skill), but the cast can't work, so nothing is taken over. (A login resume waits for the skill
+	-- lines first: Login's Resume.)
+	if FishingSkill() == nil then
+		Print(L["Learn Fishing first."])
+		return
+	end
 	HideNotice()
 	fightEnded, holdUntil = false, 0
 	if PoleEquipped() then
@@ -1674,7 +1683,18 @@ ns.Parts = { Get = Get, IconButton = IconButton, SkinWindow = SkinWindow, Print 
 	end,
 	Relayout = function()
 		if menu and menu:IsShown() and not InCombatLockdown() then UpdateMenu() end
-	end }
+	end,
+	-- (Safety.lua: the plugin's handle, the saved variables, the skill, the mode's way in and out,
+	-- the settings and weapons it gives back, the quiet screen's watcher.)
+	Me = me,
+	DB = function() return db, char end,
+	Skill = FishingSkill,
+	PoleEquipped = PoleEquipped,
+	Enter = Enter,
+	Leave = Leave,
+	RestoreSettings = RestoreSettings,
+	RestoreWeapons = RestoreWeapons,
+	Wake = function() fader.Wake() end }
 
 function Fishing.Toggle(on)
 	if on == nil then on = not active end
@@ -3376,22 +3396,34 @@ local function Login()
 	-- still in hand, else the sound goes back to how it was. (Out of combat: a /reload in a fight
 	-- waits for its end.)
 	db.active = nil   -- (account-wide before 1.5.0)
-	OutOfCombat(function()
+	-- Whether the profession list is filled at login is not documented (GetProfessions is a legacy
+	-- global): a Fishing skill that reads nil here waits once for the skill lines (SKILL_LINES_CHANGED,
+	-- SkillInfoDocumentation.lua; Safety.AfterSkills), the sound given back meanwhile. Still nil then:
+	-- Fishing isn't learned, and Fishing Mode stays off.
+	local function Resume(waited)
 		if char.active and PoleEquipped() then
-			db.saved = db.saved or {}
-			Enter(true)
-		else
-			char.active = nil
-			RestoreSettings()
-			-- (Weapons still owed with a pole in hand stay owed: they go back on when Fishing Mode
-			-- next ends.)
-			SettleWeapons()
-			-- (A fishing hat still owed, from a disconnect or /reload in Fishing Mode: the head item
-			-- goes back on.)
-			Hat.Restore()
+			if FishingSkill() ~= nil then
+				db.saved = db.saved or {}
+				Enter(true)
+				UpdateBroker()
+				return
+			elseif not waited and ns.Safety then
+				RestoreSettings()
+				ns.Safety.AfterSkills(function() OutOfCombat(function() Resume(true) end) end)
+				return
+			end
 		end
+		char.active = nil
+		RestoreSettings()
+		-- (Weapons still owed with a pole in hand stay owed: they go back on when Fishing Mode
+		-- next ends.)
+		SettleWeapons()
+		-- (A fishing hat still owed, from a disconnect or /reload in Fishing Mode: the head item
+		-- goes back on.)
+		Hat.Restore()
 		UpdateBroker()
-	end)
+	end
+	OutOfCombat(function() Resume(false) end)
 	UpdateBroker()
 	-- Mastercraft is no longer supported (it was deemed predatory): what Fishing kept of the
 	-- settings it took from Mastercraft is deleted, nothing given back. The notice is GloweyLib's
@@ -3403,9 +3435,10 @@ local function Login()
 		end
 		if ho and type(ho.asked) == "table" then ho.asked.mastercraft = nil end
 		db.mastercraftWas, db.mastercraftHideWas, db.mastercraftAsked = nil, nil, nil
+		-- (A switch of that time still in the plugin's own settings file, read by nothing: dropped.)
+		local own = _G.DaylightFishingSettings
+		if type(own) == "table" and type(own.values) == "table" then own.values.mastercraftFights = nil end
 	end
-	-- (Before the welcome, which comes 4 seconds after login and waits while the key box is open.)
-	C_Timer.After(2, Fishing.FirstKey)
 	-- Forever Fishing: a line only when its fishing key is the same as ours (the test Clashes.lua
 	-- makes; its key is Space when it never saved one). Looked at once, here.
 	if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("ForeverFishing") then
@@ -3581,8 +3614,6 @@ Fishing.SetKey = (function()
 	local BOX_MOUSE = { MiddleButton = "BUTTON3", Button4 = "BUTTON4", Button5 = "BUTTON5" }
 
 	local keyBox
-	-- The first start: the box asks for a key before the welcome (which waits while it's open).
-	local first = false
 	-- What the box sets: nil for the fishing key (the "key" setting), else one of the plugin's key
 	-- bindings ({ action, label }: Open Catch, Apply Bait), set in the game's own bindings, the very
 	-- ones Key Bindings > AddOns shows, the way that window binds (Blizzard_Settings_Shared
@@ -3657,7 +3688,7 @@ Fishing.SetKey = (function()
 		-- (A key binding: its name on top, Space only for the fishing key.)
 		kb.head:SetText(target and target.label or L["Fishing Key"])
 		kb.space:SetShown(target == nil)
-		local lead, help = "", L["Press a key, or click here with the middle or a side mouse button. Escape cancels."]
+		local help = L["Press a key, or click here with the middle or a side mouse button. Escape cancels."]
 		if target then
 			kb.now:SetText(L["Now: %s"]:format(Fishing.BoundKeyText(target.action)))
 			kb.warn:SetText("")
@@ -3669,17 +3700,7 @@ Fishing.SetKey = (function()
 			kb.warn:SetText(ToggleToo(Get("key")) and L["%s uses this key too."]:format(L["Turn Fishing Mode On or Off"]) or "")
 			kb.clear:SetShown(KeyName(Get("key")) ~= nil)
 		end
-		-- The first start: what the key is for, and Forever Fishing's key when it's loaded too.
-		if first and not target then
-			lead = L["Pick the key that casts and hooks in Fishing Mode. Change it later with %s in the options."]:format(Pop(L["Set Fishing Key"]))
-			local ffdb = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("ForeverFishing")
-				and _G.ForeverFishingDB
-			local theirs = type(ffdb) == "table" and KeyName(ffdb.key or "SPACE")
-			if theirs then
-				lead = lead .. "\n\n" .. L["Forever Fishing uses %s: pick another key."]:format(Pop(theirs))
-			end
-		end
-		kb.lead:SetText(lead)
+		kb.lead:SetText("")
 		-- (The controller interface on: its D-pad, A and B work the box, so they can't be the key.)
 		if ns.Pad and ns.Pad.On() then
 			help = help .. "\n" .. L["Controller: D-pad, Select and Back work this box; any other button becomes the key."]
@@ -3893,14 +3914,6 @@ Fishing.SetKey = (function()
 		kb:SetScript("OnMouseDown", function(_, which)
 			if BOX_MOUSE[which] then TakeKey(BOX_MOUSE[which]) end
 		end)
-		-- (However it closes, Escape included: the first-start question is answered, and the
-		-- welcome may come.)
-		kb:SetScript("OnHide", function()
-			if not first then return end
-			first = false
-			if type(db) == "table" then db.keyAsked = true end
-			if type(_G.DaylightGuides) == "table" then _G.DaylightGuides.DaylightFishingKey = nil end
-		end)
 		kb:Hide()
 		if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "DaylightFishingKeyBox") end
 	end
@@ -3936,47 +3949,12 @@ Fishing.SetKey = (function()
 		if ns.Host.RefreshOptions then pcall(ns.Host.RefreshOptions) end
 	end)
 
-	-- firstStart: asked once on the plugin's first start, before the welcome.
-	return function(firstStart)
+	return function()
 		BuildKeyBox()
 		target = nil
-		if firstStart and not InCombatLockdown() then
-			first = true
-			_G.DaylightGuides = type(_G.DaylightGuides) == "table" and _G.DaylightGuides or {}
-			_G.DaylightGuides.DaylightFishingKey = true
-		end
 		ShowKeyBox(true)
 	end
 end)()
-
--- The first start (a new player, not one from before the welcome came): the key is picked first.
--- Waits for a fight, DaylightUI's own setup guide, or another Daylight plugin's welcome or tour.
-function Fishing.FirstKey()
-	if type(db) ~= "table" or db.keyAsked then return end
-	local spec = ns.GuideSpec
-	if not (ns.Guide and ns.Guide.Welcoming and ns.Guide.Welcoming()) or (spec and spec.wasExisting) then
-		db.keyAsked = true
-		return
-	end
-	local busy = InCombatLockdown()
-	for _, name in ipairs({ "DaylightUIInstaller", "DaylightUITour", "DaylightUITourAsk" }) do
-		local f = _G[name]
-		if type(f) == "table" and f.IsShown and f:IsShown() and (f:GetAlpha() or 0) > 0.05 then busy = true end
-	end
-	if type(_G.DaylightGuides) == "table" then
-		for _, on in pairs(_G.DaylightGuides) do
-			if on then busy = true end
-		end
-	end
-	if busy then
-		-- (Looked at again every 5 seconds for ten minutes at most: still busy then, it asks at the
-		-- next login instead of looking all session.)
-		Fishing.firstKeyTries = (Fishing.firstKeyTries or 0) + 1
-		if Fishing.firstKeyTries <= 120 then C_Timer.After(5, Fishing.FirstKey) end
-		return
-	end
-	Fishing.SetKey(true)
-end
 
 -- Bait to Use's choices: Best (Auto), then every bait, best first, by its item name in the game's
 -- language (C_Item.GetItemNameByID). A choice shows whole in Daylight UI's closed box: 108 px of
@@ -4101,7 +4079,7 @@ local function NoDaylight() return ns.standalone == true end
 
 local pages = {
 	{ id = "fishing", label = ns.GameText("PROFESSIONS_FISHING", L["Fishing"]),
-	  desc = L["Turn on: the %s data text (Minimap and info) or /fish."]:format(Pop(L["Fishing Mode"])),
+	  desc = L["Start: /fish or equip a pole."],
 	  groups = {
 		{ label = L["Fishing Mode"], items = {
 			-- (Short button words: the row's label says the rest. A function text is read again each

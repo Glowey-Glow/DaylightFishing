@@ -35,6 +35,9 @@
    button (left-click eats, right-click picks), Auto Eat and its order with Auto Reapply, the
    comet, the timer bars under the Food button and the selected bait; its rows on the real
    Daylight UI (test_food_dui.lua).
+11. Safety (Safety.lua), in hat_world.lua's world: Fishing not learned (test_correct_noskill.lua:
+   no Fishing Mode from a pole put on or /fish); test_safety.lua: a /reload resume waits for the
+   skill lines, death ends Fishing Mode, nothing schedules itself again, Mastercraft's old switch.
 10. The key rows (test_keys.lua), standalone and on the fake Daylight UI: Open Catch and Apply Bait
    set from the options in the fishing key's box (the game's bindings stood in for); their rows on
    the real Daylight UI (test_keys_dui.lua), with the plugin's needs (API 1.9).
@@ -46,7 +49,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 HARNESS = os.environ.get("GLOWEY_HARNESS", r"E:\daylight\standalone-harness")
 LOCALES = ["deDE", "esES", "frFR", "koKR", "ruRU", "zhCN"]
-OWN = ["FishingGuide.lua", "Food.lua", "Core.lua", "Open.lua", "Clashes.lua"]
+OWN = ["FishingGuide.lua", "Food.lua", "Core.lua", "Safety.lua", "Open.lua", "Clashes.lua"]
 
 
 def text(p):
@@ -90,6 +93,10 @@ def toc_files():
 # Stand-ins on top of the harness's: bait counts and key bindings the test sets.
 STUBS = """
 FAKE_BAITS, FAKE_BINDINGS = {}, {}
+-- Fishing learned (60 of 150), as on any character that fishes: Fishing Mode refuses to start
+-- without it (Core.lua Enter). hat_world.lua and the tests that need another skill set their own.
+GetProfessions = function() return nil, nil, nil, 7 end
+GetProfessionInfo = function() return "Fishing", 136245, 60, 150, 1, 0, 356, 0 end
 C_Item.GetItemCount = function(id) return FAKE_BAITS[id] or 0 end
 GetItemCount = C_Item.GetItemCount
 GetBindingKey = function(action) return FAKE_BINDINGS[action] end
@@ -380,6 +387,17 @@ def check_skill_fit():
     return fails
 
 
+# test_safety.lua's start: Mastercraft's old switch still in the plugin's settings file (as in the
+# owner's DaylightFishing.lua), and another plugin's welcome up (_G.DaylightGuides), which kept
+# v1.13.2's first-run key box asking again every 5 s.
+SAFETY_SAVED = """
+DaylightFishingSettings = DaylightFishingSettings or {}
+DaylightFishingSettings.values = DaylightFishingSettings.values or {}
+DaylightFishingSettings.values.mastercraftFights = true
+DaylightGuides = { SomeOtherPlugin = true }
+"""
+
+
 def main():
     fails = check_locales()
     fails += check_fit()
@@ -399,6 +417,8 @@ def main():
         fails += check_tour(mode, "test_reapply.lua", "auto reapply", "hat_world.lua")
         fails += check_tour(mode, "test_food.lua", "food", "hat_world.lua")
         fails += check_tour(mode, "test_keys.lua", "key rows")
+        fails += check_tour(mode, "test_correct_noskill.lua", "no fishing learned", "hat_world.lua")
+        fails += check_tour(mode, "test_safety.lua", "safety", "hat_world.lua", SAFETY_SAVED)
     fails += check_real_dui()
     for f in fails:
         print("FAIL", f)

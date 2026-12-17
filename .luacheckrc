@@ -25,6 +25,7 @@ read_globals = {
 	"C_Map",
 	"C_QuestLog",
 	"C_Spell",
+	"C_SkillInfo",
 	"C_SuperTrack",
 	"C_Timer",
 	"ChatEdit_GetActiveWindow",

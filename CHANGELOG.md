@@ -1,5 +1,12 @@
 # Glowey's Fishing
 
+## Unreleased
+- Fishing Mode: no longer starts on a character without Fishing (a pole put on, /fish or the key); the chat says Learn Fishing first. After a /reload it waits for the skill to load before starting again.
+- Fishing Mode: dying outside a fight (a fall, drowning) ends it; the UI comes back and the weapons go back on.
+- First start: the fishing key box no longer opens by itself; Space is the key until changed in the options.
+- Start text: the options page, the welcome and the tour say /fish or equip a pole (the data text needs a display addon without Daylight UI).
+- Skill: read through the game's documented skill call when the profession list has no Fishing line.
+
 ## 1.13.2
 - Updates: new Wait for Two Players switch (off by default). On, the newer-version notice waits until two different players have the newer version, so one player's test build never sets it off.
 - Daylight UI 3.0: the Home page's search finds Fishing's settings again while Glowey's plugins share the "Glowey's" entry, and picking one opens its page (shared code: GloweyLib Hub MINOR 5).

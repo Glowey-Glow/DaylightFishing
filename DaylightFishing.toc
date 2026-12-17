@@ -39,5 +39,6 @@ Libs\GloweyLib\Clash.lua
 FishingGuide.lua
 Food.lua
 Core.lua
+Safety.lua
 Open.lua
 Clashes.lua
