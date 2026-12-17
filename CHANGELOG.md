@@ -6,6 +6,9 @@
 - First start: the fishing key box no longer opens by itself; Space is the key until changed in the options.
 - Start text: the options page, the welcome and the tour say /fish or equip a pole (the data text needs a display addon without Daylight UI).
 - Skill: read through the game's documented skill call when the profession list has no Fishing line.
+- Fade the UI: the world map, the game menu, the character window and vendors, trainers, bankers, mailboxes and flight masters now show while the UI is faded; the UI comes back while one is open and fades again once it closes.
+- Logout: the sound, soft interact and auto loot settings go back as the game logs out in Fishing Mode (also for another account or a profile swap), and are set again at the next login.
+- Weapons: a fight that starts while the fishing pole is still going on puts the weapons back on once it ends, even when the pole landed during the fight.
 
 ## 1.13.2
 - Updates: new Wait for Two Players switch (off by default). On, the newer-version notice waits until two different players have the newer version, so one player's test build never sets it off.

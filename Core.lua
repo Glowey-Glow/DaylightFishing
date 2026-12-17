@@ -1042,6 +1042,11 @@ local function WantFade()
 		stillSince = nil
 		return false
 	end
+	-- (A game window open: the map, the game menu, a vendor, the character window. Safety.lua.)
+	if ns.Safety and ns.Safety.Holding() then
+		stillSince = nil
+		return false
+	end
 	if Get("keepChat") == false and ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow() then
 		stillSince = nil
 		return false
@@ -1632,6 +1637,8 @@ end
 -- what you put on stays). With "Put my weapons back on" off, the weapons stay as they are.
 local function Leave(reason)
 	if not active then return end
+	-- (Safety.lua: a fight that ends it while the pole is still on its way.)
+	if ns.Safety then ns.Safety.Left(reason, equipping) end
 	active, equipping, channeling = false, false, false
 	char.active = nil
 	events.Fishing(false)

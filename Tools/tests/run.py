@@ -37,7 +37,10 @@
    Daylight UI (test_food_dui.lua).
 11. Safety (Safety.lua), in hat_world.lua's world: Fishing not learned (test_correct_noskill.lua:
    no Fishing Mode from a pole put on or /fish); test_safety.lua: a /reload resume waits for the
-   skill lines, death ends Fishing Mode, nothing schedules itself again, Mastercraft's old switch.
+   skill lines, death ends Fishing Mode, nothing schedules itself again, Mastercraft's old switch,
+   the settings given back at logout, the weapons back after a fight that beat the pole to the hand;
+   test_correct_npc.lua: the world map, game menu, character window and a vendor opened while the UI
+   is faded are seen (the UI comes back), and dying outside a fight brings it back.
 10. The key rows (test_keys.lua), standalone and on the fake Daylight UI: Open Catch and Apply Bait
    set from the options in the fishing key's box (the game's bindings stood in for); their rows on
    the real Daylight UI (test_keys_dui.lua), with the plugin's needs (API 1.9).
@@ -135,6 +138,20 @@ ChatEdit_ActivateChat = function(box) EventRegistry:TriggerEvent("ChatFrame.OnEd
 ChatEdit_DeactivateChat = function(box) EventRegistry:TriggerEvent("ChatFrame.OnEditBoxFocusLost", box) end
 ChatFrameUtil = { ActivateChat = ChatEdit_ActivateChat, DeactivateChat = ChatEdit_DeactivateChat }
 JumpOrAscendStart = function() end
+-- The game's window manager announces every window it opens or closes on EventRegistry
+-- (Blizzard_UIParentPanelManager UIParentPanelManager.lua:871-910 ShowUIPanel / HideUIPanel:
+-- "UIParentPanelManager.ShowUIPanel" (frame, force, contextKey) once it shows, ".HideUIPanel"
+-- (frame) once it's hidden). The world map, the game menu and the character window open through it.
+ShowUIPanel = function(f, force, contextKey)
+	if not f or f:IsShown() then return end
+	f:Show()
+	if f:IsShown() then EventRegistry:TriggerEvent("UIParentPanelManager.ShowUIPanel", f, force, contextKey) end
+end
+HideUIPanel = function(f)
+	if not f or not f:IsShown() then return end
+	f:Hide()
+	if not f:IsShown() then EventRegistry:TriggerEvent("UIParentPanelManager.HideUIPanel", f) end
+end
 -- The game's secure item button (Blizzard_FrameXML SecureTemplates.lua SECURE_ACTIONS.item: an item
 -- that isn't equippable goes to SecureCmdUseItem, which without a bag and slot calls
 -- C_Item.UseItemByName(item)): each use is recorded in USED (test_open.lua).
@@ -419,6 +436,7 @@ def main():
         fails += check_tour(mode, "test_keys.lua", "key rows")
         fails += check_tour(mode, "test_correct_noskill.lua", "no fishing learned", "hat_world.lua")
         fails += check_tour(mode, "test_safety.lua", "safety", "hat_world.lua", SAFETY_SAVED)
+        fails += check_tour(mode, "test_correct_npc.lua", "game windows while faded", "hat_world.lua")
     fails += check_real_dui()
     for f in fails:
         print("FAIL", f)

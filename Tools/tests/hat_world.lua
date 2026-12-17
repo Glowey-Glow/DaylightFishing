@@ -70,12 +70,21 @@ C_Item.EquipItemByName = function(item, slot)
 		WORLD.refused[#WORLD.refused + 1] = id
 		return
 	end
-	local at = BAG_HAS(id)
-	if not at then return end
-	local old = WORLD.inv[slot]
-	WORLD.inv[slot] = id
-	WORLD.bags[0][at] = old
-	Changed(slot)
+	-- (WORLD.poleDelay: the pole lands in hand that many seconds after the ask, as a slow server
+	-- answer would have it; test_safety.lua F.)
+	local function Swap()
+		local at = BAG_HAS(id)
+		if not at then return end
+		local old = WORLD.inv[slot]
+		WORLD.inv[slot] = id
+		WORLD.bags[0][at] = old
+		Changed(slot)
+	end
+	if id == POLE_ID and (WORLD.poleDelay or 0) > 0 then
+		C_Timer.After(WORLD.poleDelay, Swap)
+		return
+	end
+	Swap()
 end
 EquipItemByName = C_Item.EquipItemByName
 function PickupInventoryItem(slot) WORLD.cursor = { slot = slot } end
