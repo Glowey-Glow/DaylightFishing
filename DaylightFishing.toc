@@ -40,6 +40,7 @@ FishingGuide.lua
 Food.lua
 Core.lua
 Safety.lua
+Waters.lua
 Open.lua
 Clashes.lua
 Options.lua

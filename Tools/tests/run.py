@@ -44,6 +44,10 @@
 10. The key rows (test_keys.lua), standalone and on the fake Daylight UI: Open Catch and Apply Bait
    set from the options in the fishing key's box (the game's bindings stood in for); their rows on
    the real Daylight UI (test_keys_dui.lua), with the plugin's needs (API 1.9).
+12. Catch Log (test_waters_log.lua), in hat_world.lua's world, standalone and on the fake Daylight UI, the
+   map calls standing in with the client's own UiMap table (UIMAP, from the game's data export): casts,
+   catches, items, got away and not hooked counted once per zone and skill band, only in Fishing Mode
+   with Log Catches on; account-wide, numbers only; the item cap; another version's log kept; Clear Log.
 Exit code 0: all green.
 """
 import io, os, re, sys
@@ -52,7 +56,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 HARNESS = os.environ.get("GLOWEY_HARNESS", r"E:\daylight\standalone-harness")
 LOCALES = ["deDE", "esES", "frFR", "koKR", "ruRU", "zhCN"]
-OWN = ["FishingGuide.lua", "Food.lua", "Core.lua", "Safety.lua", "Open.lua", "Clashes.lua", "Options.lua"]
+OWN = ["FishingGuide.lua", "Food.lua", "Core.lua", "Safety.lua", "Waters.lua", "Open.lua", "Clashes.lua", "Options.lua"]
 
 
 def text(p):
@@ -200,6 +204,34 @@ end
 """
 
 
+# The client's own map table (UiMap: id -> name, type, parent), from the newest export of the game's
+# data on this machine (E:/daylight/gamedata, or GLOWEY_GAMEDATA): the Waters tests stand
+# C_Map.GetMapInfo in with it. Facts from the game, read here, never shipped.
+GAMEDATA = os.environ.get("GLOWEY_GAMEDATA", r"E:\daylight\gamedata")
+
+
+def gamedata_dir():
+    if not os.path.isdir(GAMEDATA):
+        return None
+    builds = [d for d in os.listdir(GAMEDATA) if re.match(r"^\d+\.\d+\.\d+\.\d+$", d)
+              and os.path.exists(os.path.join(GAMEDATA, d, "dbfilesclient", "uimap.csv"))]
+    if not builds:
+        return None
+    return os.path.join(GAMEDATA, max(builds, key=lambda b: [int(x) for x in b.split(".")]))
+
+
+def uimap_lua():
+    import csv
+    d = gamedata_dir()
+    if not d:
+        return "UIMAP = nil"
+    rows = []
+    for r in csv.DictReader(io.open(os.path.join(d, "dbfilesclient", "uimap.csv"), encoding="utf-8")):
+        rows.append("[%d]={%s,%d,%d}" % (int(r["ID"]), '"%s"' % r["Name_lang"].replace("\\", "").replace('"', ""),
+                                         int(r["Type"]), int(r["ParentUiMapID"])))
+    return "UIMAP = {" + ",".join(rows) + "}"
+
+
 def check_tour(mode, test="test_whatsnew.lua", label="tour", pre=None, saved=None):
     import lupa.lua51 as l51
     name, files = toc_files()
@@ -213,6 +245,9 @@ def check_tour(mode, test="test_whatsnew.lua", label="tour", pre=None, saved=Non
         comp(text(os.path.join(HARNESS, "fakedui.lua")), "@fakedui.lua")()
         L.execute("_G[ADDON_NAME .. 'Settings'] = { from = 'standalone', values = { updateCheck = false } }")
     L.execute(STUBS)
+    if not hasattr(check_tour, "uimap"):
+        check_tour.uimap = uimap_lua()
+    L.execute(check_tour.uimap)
     # (A world of its own before the addon loads: hat_world.lua; saved: the saved variables and the
     # world as a /reload finds them, Lua source from check_hat_reload.)
     if saved:
@@ -450,6 +485,7 @@ def main():
         fails += check_tour(mode, "test_safety.lua", "safety", "hat_world.lua", SAFETY_SAVED)
         fails += check_tour(mode, "test_correct_npc.lua", "game windows while faded", "hat_world.lua")
         fails += check_tour(mode, "test_options.lua", "options and menu", "hat_world.lua")
+        fails += check_tour(mode, "test_waters_log.lua", "catch log", "hat_world.lua")
     fails += check_real_dui()
     for f in fails:
         print("FAIL", f)

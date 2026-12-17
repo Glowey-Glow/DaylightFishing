@@ -15,6 +15,7 @@
 - Menu: one top row ("Fishing 135 / 150 ›" and the close button); the bait's time counts down under the bait on; the cast button names its key ("Space · Cast").
 - Hook Without Clicking the Bobber off: the fishing key is left alone while the line is out; click the bobber to hook.
 - Welcome: one line with the fishing key; the tour runs only from Start Tour or Retake Tour, one step per part of the menu.
+- Catch Log: new Log Catches switch (on by default, More > Catch Log). In Fishing Mode it counts casts, catches, fish that got away and the items caught, per zone and Fishing skill band, for all characters on the account. Counts and item numbers only: no names. Clear Log deletes them.
 
 ## 1.13.2
 - Updates: new Wait for Two Players switch (off by default). On, the newer-version notice waits until two different players have the newer version, so one player's test build never sets it off.

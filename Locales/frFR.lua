@@ -431,3 +431,10 @@ L["Reapply When It Runs Out"] = "Réappliquer à expiration"
 L["Right-click: pick the food, and %s."] = "Clic droit : choisir la nourriture, et %s."
 L["Start Fishing"] = "Commencer à pêcher"
 L["This session's catches."] = "Prises de cette session."
+
+-- Catch Log (Waters.lua)
+L["Catch Log"] = "Journal des prises"
+L["Log Catches"] = "Noter les prises"
+L["Casts, catches and getaways per zone. Counts only, all characters."] = "Lancers, prises et fuites par zone. Chiffres seuls, tous les personnages."
+L["Clear Log"] = "Effacer le journal"
+L["Deletes the logged counts."] = "Supprime les chiffres notés."

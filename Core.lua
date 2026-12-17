@@ -62,6 +62,7 @@ local DEFAULTS = {
 	autoReapply = false,    -- Auto Reapply (Fishing.SyncCast): the next cast press puts the bait back on
 	foodToUse = "auto",     -- Food to Use (Food.lua): "auto" (the best usable) or a food's item ID
 	autoEat = false,        -- Auto Eat (Food.CastStep): with Well Fed gone, the next cast press eats
+	logCatches = true,      -- Log Catches (Waters.lua): casts, catches and getaways counted per zone, account-wide
 }
 
 -- Read once and kept until a setting of ours changes (GloweyLib's Settings.lua): the quiet screen
@@ -3314,9 +3315,11 @@ local function TakeCatch()
 			item.link, item.name, item.icon = link, name, icon
 			local n = (quantity and quantity > 0) and quantity or 1
 			item.count = item.count + n
-			this[#this + 1] = { icon = icon, link = link, count = n }
+			this[#this + 1] = { icon = icon, link = link, count = n, id = id }
 		end
 	end
+	-- (Log Catches: counted per zone and skill band, Waters.lua.)
+	if ns.Waters then ns.Waters.Took(this) end
 	UpdateCatch()
 	UpdateBroker()
 	ShowPopup(true, this)
@@ -3622,6 +3625,7 @@ events:SetScript("OnEvent", function(_, event, a, b, c, d)
 			channeling = true
 			castSerial = castSerial + 1
 			pendingCast, castMoved = nil, false
+			if ns.Waters then ns.Waters.Cast() end
 			UpdateBinding()
 			if cast then cast.Say(L["Hook"]) end
 			if menu and menu.Wake then menu.Wake() end
@@ -3666,6 +3670,8 @@ events:SetScript("OnEvent", function(_, event, a, b, c, d)
 	elseif event == "UI_ERROR_MESSAGE" or event == "UI_INFO_MESSAGE" then
 		if b and (b == _G.ERR_FISH_ESCAPED or b == _G.ERR_FISH_NOT_HOOKED) and (channeling or pendingCast) then
 			pendingCast = pendingCast or castSerial
+			-- (Log Catches: a fish that got away and a bite not hooked, counted apart.)
+			if ns.Waters then ns.Waters.Lost(b == _G.ERR_FISH_ESCAPED) end
 			GotAway()
 		end
 	end

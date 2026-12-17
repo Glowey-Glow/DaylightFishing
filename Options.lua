@@ -118,6 +118,15 @@ local more = { id = "more", label = L["More"],
 			{ type = "toggle", key = "autoLoot", label = L["Auto Loot"],
 			  desc = L["Catch goes straight to bags. Restored when Fishing Mode ends."] },
 		} },
+		-- (Waters.lua: counts only, account-wide. Clear Log asks first: the confirm of Daylight UI's
+		-- options, Options/Widgets.lua item.confirm, or GloweyLib Host's.)
+		{ label = L["Catch Log"], items = {
+			{ type = "toggle", key = "logCatches", label = L["Log Catches"],
+			  desc = L["Casts, catches and getaways per zone. Counts only, all characters."] },
+			{ type = "button", label = L["Clear Log"], text = L["Clear"], confirm = true,
+			  func = function() if ns.Waters then ns.Waters.Clear() end end,
+			  desc = L["Deletes the logged counts."] },
+		} },
 		{ label = L["For Controller Only"], desc = L["Needs the game's controller interface. Neither takes the cursor: B gives it back."], items = {
 			{ type = "toggle", key = "padCatchList", label = L["Catch List Always On"],
 			  desc = L["Opens with Fishing Mode, stays until it ends."], disabled = P.PadOff },

@@ -431,3 +431,10 @@ L["Reapply When It Runs Out"] = "끝나면 다시 사용"
 L["Right-click: pick the food, and %s."] = "오른쪽 클릭: 음식 선택, 그리고 %s."
 L["Start Fishing"] = "낚시 시작"
 L["This session's catches."] = "이번 접속의 낚은 것."
+
+-- Catch Log (Waters.lua)
+L["Catch Log"] = "낚시 기록"
+L["Log Catches"] = "낚시 기록하기"
+L["Casts, catches and getaways per zone. Counts only, all characters."] = "지역별 던지기, 낚은 수, 놓친 수. 숫자만, 모든 캐릭터."
+L["Clear Log"] = "기록 지우기"
+L["Deletes the logged counts."] = "기록된 숫자를 지웁니다."

@@ -431,3 +431,10 @@ L["Reapply When It Runs Out"] = "用完时重新使用"
 L["Right-click: pick the food, and %s."] = "右键：选择食物，以及%s。"
 L["Start Fishing"] = "开始钓鱼"
 L["This session's catches."] = "本次登录的渔获。"
+
+-- Catch Log (Waters.lua)
+L["Catch Log"] = "渔获记录"
+L["Log Catches"] = "记录渔获"
+L["Casts, catches and getaways per zone. Counts only, all characters."] = "每个区域的抛竿、渔获和脱钩次数。仅计数，所有角色。"
+L["Clear Log"] = "清除记录"
+L["Deletes the logged counts."] = "删除已记录的计数。"

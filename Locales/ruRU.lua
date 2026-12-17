@@ -434,3 +434,10 @@ L["Reapply When It Runs Out"] = "Обновлять, когда кончится
 L["Right-click: pick the food, and %s."] = "ПКМ: выбор еды и %s."
 L["Start Fishing"] = "Начать рыбалку"
 L["This session's catches."] = "Улов за этот сеанс."
+
+-- Catch Log (Waters.lua)
+L["Catch Log"] = "Журнал улова"
+L["Log Catches"] = "Записывать улов"
+L["Casts, catches and getaways per zone. Counts only, all characters."] = "Забросы, улов и сорвавшиеся по зонам. Только числа, все персонажи."
+L["Clear Log"] = "Очистить журнал"
+L["Deletes the logged counts."] = "Удаляет записанные числа."
