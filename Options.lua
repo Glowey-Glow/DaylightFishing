@@ -32,7 +32,7 @@ local fishing = { id = "fishing", label = ns.GameText("PROFESSIONS_FISHING", L["
 			-- as Fishing Mode starts or stops.)
 			{ type = "button", label = L["Start Fishing"], func = function() Fishing.Toggle() end,
 			  text = function() return P.Active() and L["Stop"] or L["Start"] end },
-			{ type = "toggle", key = "autoMode", label = L["Turn On With a Pole Equipped"],
+			{ type = "toggle", key = "autoMode", label = L["Turn On with a Pole Equipped"],
 			  desc = L["Pole on: Fishing Mode on. Pole off: Fishing Mode off."] },
 			{ type = "toggle", key = "equipPole", label = L["Equip Fishing Pole"],
 			  desc = L["Equips the best fishing pole in bags."] },

@@ -52,7 +52,7 @@ local first = Items(pages[1])
 Check("A: the Fishing page holds 10 rows", #first == 10, #first)
 local labels = {}
 for _, it in ipairs(first) do labels[#labels + 1] = Plain(it.label) end
-local want = { L["Start Fishing"], L["Turn On With a Pole Equipped"], L["Equip Fishing Pole"], L["Show the Fishing Menu"],
+local want = { L["Start Fishing"], L["Turn On with a Pole Equipped"], L["Equip Fishing Pole"], L["Show the Fishing Menu"],
 	L["Fade the UI"], L["Set the Sound for Fishing"], L["Cast and Hook"], L["Apply Bait"], L["Open Catches"], L["Start or Stop Fishing"] }
 Check("A: its rows, in order", table.concat(labels, "|") == table.concat(want, "|"), table.concat(labels, " | "))
 local PICKED = { baitToUse = true, foodToUse = true, autoReapply = true, autoEat = true }

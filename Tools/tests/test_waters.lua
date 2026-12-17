@@ -304,12 +304,24 @@ if gatherFile then
 	Check("J: an ItemTree row never shown", ok)
 	-- K
 	Check("K: Classic Zone Skill off by default", NS.Parts.Get("classicSkill") == false and not panel.classic:IsShown())
+	-- (No G.Draw() here: the setting change itself redraws the open guide, Core.lua SettingChanged.)
 	if MODE == "dui" then DaylightUI:Set(ADDON_NAME, "classicSkill", true) else GloweyHost.impl.Set(ADDON_NAME, "classicSkill", true) end
 	RunTimers(1)
-	G.Draw()
 	Check("K: on: the Classic line", panel.classic:IsShown() and Plain(panel.classic:GetText()) == L["Classic Data: every bite lands at Fishing %d."]:format(225), panel.classic:GetText())
 	if MODE == "dui" then DaylightUI:Set(ADDON_NAME, "classicSkill", false) else GloweyHost.impl.Set(ADDON_NAME, "classicSkill", false) end
 	RunTimers(1)
+	Check("K: off: the Classic line gone", not panel.classic:IsShown())
+	-- (Log Catches off in a zone with no records: the open guide's note follows, no manual draw.)
+	CUR_MAP = 1436
+	Fire("ZONE_CHANGED")
+	Check("K: Westfall: catches here are logged", panel.note:IsShown() and Plain(panel.note:GetText()) == L["No records here yet. Catches here are logged."], panel.note:GetText())
+	if MODE == "dui" then DaylightUI:Set(ADDON_NAME, "logCatches", false) else GloweyHost.impl.Set(ADDON_NAME, "logCatches", false) end
+	RunTimers(1)
+	Check("K: Log Catches off: the note follows", panel.note:IsShown() and Plain(panel.note:GetText()) == L["No records here yet."], panel.note:GetText())
+	if MODE == "dui" then DaylightUI:Set(ADDON_NAME, "logCatches", true) else GloweyHost.impl.Set(ADDON_NAME, "logCatches", true) end
+	RunTimers(1)
+	CUR_MAP = 1434
+	Fire("ZONE_CHANGED")
 	DaylightRecipesGatherData = nil
 else
 	Check("J: Glowey's Recipes' gathering data on this machine", false, GATHER)

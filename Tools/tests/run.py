@@ -557,8 +557,21 @@ def check_waters_data():
     D = ns.WatersData
     zones, levels, cont = dict(D.zones), dict(D.levels), dict(D.continent)
     total = sum(z.n for z in zones.values())
-    if total != D.windows:
-        fails.append("waters data: windows %s, zones add up to %d" % (D.windows, total))
+    # (Provenance is a header comment only: commit, loot builds and windows, quest build.)
+    prov = re.search(r"^-- Provenance: EG Link commit (\w+); loot builds ([0-9.]+) to ([0-9.]+) \((\d+) loot windows\); quests from build ([0-9.]+)\.$", src, re.M)
+    commit = prov.group(1) if prov else None
+    if not prov:
+        fails.append("waters data: no Provenance line in the header")
+    elif int(prov.group(4)) != total:
+        fails.append("waters data: the header says %s windows, zones add up to %d" % (prov.group(4), total))
+    elif (prov.group(2), prov.group(3)) != (D.first, D.last):
+        fails.append("waters data: the header's builds differ from first/last")
+    # (Only what the addon reads ships: no unread field in the table.)
+    for k in ("commit", "windows", "questBuild"):
+        if D[k] is not None:
+            fails.append("waters data: unread field " + k)
+    if any(z.src is not None for z in zones.values()):
+        fails.append("waters data: unread field src in a zone")
     for m, z in zones.items():
         items = [z["items"][i] for i in range(1, len(z["items"]) + 1)]
         if any(c > z.n for _, c in ((it[1], it[2]) for it in items)):
@@ -573,10 +586,10 @@ def check_waters_data():
     for cap in (1453, 1454, 1455, 1456, 1457, 1458):
         if cap in levels:
             fails.append("waters data: capital %d has a quest band" % cap)
-    if D.commit == "10a5995":
+    if commit == "10a5995":
         want = [(len(zones) == 18, "18 zones"), (total == 1846, "1,846 windows"),
-                (zones.get(1434) and zones[1434].n == 328 and zones[1434].src == 2 and zones[1434]["items"][1][1] == 6358
-                 and zones[1434]["items"][1][2] == 80, "Stranglethorn Vale 328, src 2, Oily Blackmouth 80"),
+                (zones.get(1434) and zones[1434].n == 328 and zones[1434]["items"][1][1] == 6358
+                 and zones[1434]["items"][1][2] == 80, "Stranglethorn Vale 328, Oily Blackmouth 80"),
                 (sum(1 for z in zones.values() if z.n >= 50) == 10, "10 zones with 50+"),
                 (1436 in levels and 1436 not in zones and tuple(levels[1436][i] for i in (1, 2)) == (13, 18), "Westfall: band 13-18, no catches"),
                 (tuple(levels[1434][i] for i in (1, 2)) == (37, 44), "Stranglethorn Vale 37-44"),
@@ -591,7 +604,7 @@ def check_waters_data():
         head = subprocess.run(["git", "-C", EGLINK, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True).stdout.strip()
     gd = gamedata_dir()
     built = re.search(r"game client's tables \(build ([0-9.]+)\)", src)
-    if head and gd and head == D.commit and built and os.path.basename(gd) == built.group(1):
+    if head and gd and head == commit and built and os.path.basename(gd) == built.group(1):
         out = os.path.join(tempfile.mkdtemp(), "WatersData.lua")
         r = subprocess.run([sys.executable, "-I", os.path.join(REPO, "Tools", "waters", "build.py"), "--out", out,
                             "--eglink", EGLINK, "--gamedata", gd], capture_output=True, text=True)
@@ -603,10 +616,10 @@ def check_waters_data():
             rerun = "differs"
         else:
             rerun = "byte-identical"
-    elif head and head != D.commit:
+    elif head and head != commit:
         rerun = "skipped (EG Link is at %s: run Tools/waters/build.py)" % head
     print("waters data: %d zones, %d windows, %d quest bands, commit %s, rerun %s, %d problems"
-          % (len(zones), total, len(levels), D.commit, rerun, len(fails)))
+          % (len(zones), total, len(levels), commit, rerun, len(fails)))
     return fails
 
 

@@ -5,8 +5,9 @@
 --  A  A /reload in Fishing Mode before the Fishing skill can be read: Fishing Mode doesn't start
 --     without it; it starts once the skill lines come (SKILL_LINES_CHANGED). Still not learned
 --     then: it stays off and is given up (nothing owed is kept "on").
---  C  Dying outside a fight (a fall, drowning): Fishing Mode ends, the UI is back, the weapons go
---     back on.
+--  C  Dying outside a fight (a fall, drowning): Fishing Mode ends, the UI is back; equips are
+--     refused while dead, so the weapons go back on as the character lives again (PLAYER_ALIVE) or
+--     comes back from a ghost run (PLAYER_UNGHOST).
 --  B  A game window opened while faded brings the UI back; closed, the UI fades again (it isn't
 --     held for good). The same for a vendor (PLAYER_INTERACTION_MANAGER_FRAME_SHOW / _HIDE).
 --  D  Logging out in Fishing Mode gives every sound and game setting back; Fishing Mode stays marked
@@ -116,8 +117,30 @@ RunTimers(2)
 Note("dead: Fishing Mode " .. tostring(F.IsActive()) .. ", UI alpha " .. tostring(UIParent:GetAlpha()))
 Check("C: dying ends Fishing Mode", not F.IsActive())
 Check("C: the UI is back", (UIParent:GetAlpha() or 0) > 0.99, UIParent:GetAlpha())
-Check("C: the weapon is back in hand", WORLD.inv[16] == 2002, tostring(WORLD.inv[16]))
+-- (Dead or a ghost, the game refuses equips: hat_world.lua. The weapons stay owed, the pole in hand.)
+Check("C: dead: the pole still in hand (equips refused)", WORLD.inv[16] == POLE_ID, tostring(WORLD.inv[16]))
 dead = false
+Fire("PLAYER_ALIVE")
+RunTimers(2)
+Check("C: alive again (PLAYER_ALIVE): the weapon is back in hand", WORLD.inv[16] == 2002, tostring(WORLD.inv[16]))
+-- The same through a ghost run: released, then back in the body (PLAYER_UNGHOST).
+WORLD.inv[16] = 2002
+for i = 1, WORLD.size do WORLD.bags[0][i] = nil end
+WORLD.bags[0][1] = POLE_ID
+F.Toggle(true)
+RunTimers(2)
+Check("C: on again, the pole in hand", F.IsActive() and WORLD.inv[16] == POLE_ID, tostring(WORLD.inv[16]))
+dead = true
+Fire("PLAYER_DEAD")
+RunTimers(2)
+Check("C: dead again: Fishing Mode ends, the pole still in hand", not F.IsActive() and WORLD.inv[16] == POLE_ID, tostring(WORLD.inv[16]))
+Fire("PLAYER_ALIVE")   -- (released as a ghost: PLAYER_ALIVE comes, still a ghost)
+RunTimers(2)
+Check("C: a ghost: still refused", WORLD.inv[16] == POLE_ID, tostring(WORLD.inv[16]))
+dead = false
+Fire("PLAYER_UNGHOST")
+RunTimers(2)
+Check("C: back in the body (PLAYER_UNGHOST): the weapon is back in hand", WORLD.inv[16] == 2002, tostring(WORLD.inv[16]))
 UnitIsDeadOrGhost = function() return false end
 
 -- B: the map opened and closed while faded (Fishing Mode on, standing still).

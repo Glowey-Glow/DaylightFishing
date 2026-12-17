@@ -4,7 +4,9 @@
 -- files, so the addon reads these calls from the start. One backpack (bag 0) of WORLD.size slots;
 -- the gear slots in WORLD.inv; equipping swaps a bag item onto its slot as the game does, and the
 -- game's PLAYER_EQUIPMENT_CHANGED comes a moment later (C_Timer). Armor never changes in a fight
--- (the game refuses it): an equip asked in one is recorded in WORLD.refused. Fishing's rank and
+-- (the game refuses it): an equip asked in one is recorded in WORLD.refused; nor while dead or a
+-- ghost (the game's "You can't do that when you're dead.", ERR_PLAYER_DEAD, GlobalStrings): refused
+-- and recorded the same way (UnitIsDeadOrGhost("player"), as the test sets it). Fishing's rank and
 -- its bonus: WORLD.fishing (nil: not learned), WORLD.cap, WORLD.gear (worn +Fishing) and a lure
 -- on the pole until WORLD.lureEnd (+WORLD.lure), and Well Fed's (+WORLD.food), as GetProfessionInfo's
 -- rankModifier.
@@ -66,7 +68,7 @@ C_Item.EquipItemByName = function(item, slot)
 	local id = IdOf(item)
 	WORLD.equips[#WORLD.equips + 1] = { id = id, slot = slot, combat = WORLD.combat }
 	slot = slot or (id == POLE_ID and 16 or 1)
-	if WORLD.combat and slot ~= 16 and slot ~= 17 then
+	if (WORLD.combat and slot ~= 16 and slot ~= 17) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then
 		WORLD.refused[#WORLD.refused + 1] = id
 		return
 	end

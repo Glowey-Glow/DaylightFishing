@@ -4190,6 +4190,12 @@ me.On("SettingChanged", function(scope, path)
 		if menu and menu:IsShown() then Fishing.MarkBestBait() end
 		return
 	end
+	if scope == ADDON and (path == "classicSkill" or path == "logCatches") then
+		-- (Classic Zone Skill: the Fishing Guide's Classic line; Log Catches: its no-records note.
+		-- Waters.lua Logged redraws the Here strip if shown and the Fishing Guide if shown.)
+		if ns.Waters then ns.Waters.Logged() end
+		return
+	end
 	if scope ~= ADDON or not active then return end
 	-- (The quiet screen's watcher stops when it has nothing to do: a change may give it work.)
 	if path ~= "key" then fader.Wake() end

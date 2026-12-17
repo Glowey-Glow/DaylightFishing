@@ -2,9 +2,8 @@
 -- function); reaches Core through ns.Parts, and Core calls in with one line each.
 --   Log Catches (setting "logCatches", on by default): while Fishing Mode is on, each cast, catch and
 --     lost bite is counted for the zone it was cast in and the Fishing skill band it was cast at, in
---     the account's saved variables (DaylightFishingDB.waters). Counts and item numbers only: no
---     names, GUIDs, realms, times or places finer than the zone, so the log can later be shared as
---     it is (the anonymous record of data-return/FINDINGS.md section 3 reads this shape):
+--     the account's saved variables (DaylightFishingDB.waters). Counts and item numbers only, no
+--     names, GUIDs, realms or times. Nothing finer than the zone:
 --       waters = { v = 1, z = { [uiMap] = { [band] = { c = casts, k = catches, e = got away,
 --                  h = not hooked, i = { [itemID] = count } } } } }
 --     uiMap: the zone's map (the player's best map, or the zone map above it: C_Map.GetMapInfo's

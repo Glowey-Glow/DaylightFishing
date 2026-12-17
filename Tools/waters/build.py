@@ -8,7 +8,7 @@ Sources (each read as data, nothing of them run):
   own attribution). Players' recorded loot windows: every build's loot.json, the sources
   "fishing:<uiMap>" and "fishing:<uiMap>|group" (a fishing loot while in a group) added up per zone;
   "|luremaster" keys skipped. n = loot windows; an item's count = windows holding it (its "drops");
-  src = the most players' files in any one build (a floor: never "n players"); w = the waypoint:
+  w = the waypoint:
   of the zone's recorded fishing positions (rounded to 0.1 of the map), the one with the most others
   within 3 map units (ties: the lowest x, then y). And the newest build's quests.enUS.json: each
   quest's own "level" and its "zoneAreaId".
@@ -51,7 +51,7 @@ def read_csv(folder, name):
 
 
 def loot(eg):
-    win, src = collections.Counter(), collections.Counter()
+    win = collections.Counter()
     drops = collections.defaultdict(collections.Counter)
     spots = collections.defaultdict(set)
     builds = set()
@@ -71,13 +71,12 @@ def loot(eg):
                 continue
             builds.add(b)
             win[m] += w
-            src[m] = max(src[m], v.get("sources", 0))
             for i, it in v.get("items", {}).items():
                 drops[m][int(i)] += it.get("drops", 0)
             for p in v.get("positions", []):
                 if p.get("uiMap") == m:
                     spots[m].add((round(p["mapX"] * 100, 1), round(p["mapY"] * 100, 1)))
-    return win, src, drops, spots, sorted(builds, key=bkey)
+    return win, drops, spots, sorted(builds, key=bkey)
 
 
 def waypoint(points):
@@ -150,10 +149,10 @@ def bands(eg, gd, report):
 
 
 def old_windows(path):
+    # (The zones' loot windows added up: each zone row's "n = ".)
     if not os.path.exists(path):
         return 0
-    m = re.search(r"windows = (\d+)", io.open(path, encoding="utf-8").read())
-    return int(m.group(1)) if m else 0
+    return sum(int(n) for n in re.findall(r"^\t\t\[\d+\] = \{ n = (\d+),", io.open(path, encoding="utf-8").read(), re.M))
 
 
 def main():
@@ -169,7 +168,7 @@ def main():
         sys.exit("EG Link's license or credit line changed: read data/index.json before shipping it")
     commit = subprocess.run(["git", "-C", a.eglink, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True).stdout.strip()
     report = []
-    win, src, drops, spots, builds = loot(a.eglink)
+    win, drops, spots, builds = loot(a.eglink)
     levels, qb, continent, capitals = bands(a.eglink, gd, report)
     total = sum(win.values())
     was = old_windows(a.out)
@@ -184,15 +183,16 @@ def main():
          "-- recorded fishing position (to 0.1) with the most others within 3 map units; quest levels P25-P75 per",
          "-- zone from quests.enUS.json joined to the client's UiMap, UiMapAssignment and AreaTable (capitals and",
          "-- bands wider than 10 levels left out).",
+         "-- Provenance: EG Link commit %s; loot builds %s to %s (%d loot windows); quests from build %s."
+         % (commit, builds[0], builds[-1], total, qb),
          "local _, ns = ...",
-         'ns.WatersData = { v = 1, commit = "%s", first = "%s", last = "%s", questBuild = "%s", windows = %d,'
-         % (commit, builds[0], builds[-1], qb, total),
+         'ns.WatersData = { v = 1, first = "%s", last = "%s",' % (builds[0], builds[-1]),
          '\tcredit = "%s",' % CREDIT,
          "\tzones = {"]
     for m in sorted(win, key=lambda z: (-win[z], z)):
         items = ",".join("{%d,%d}" % (i, c) for i, c in sorted(drops[m].items(), key=lambda t: (-t[1], t[0])))
         w = waypoint(spots[m])
-        L.append("\t\t[%d] = { n = %d, src = %d, items = {%s}%s }," % (m, win[m], src[m], items,
+        L.append("\t\t[%d] = { n = %d, items = {%s}%s }," % (m, win[m], items,
                                                                     (", w = {%g,%g}" % w) if w else ""))
     L.append("\t},")
     L.append("\t-- uiMap -> { quest level P25, P75, quests counted }")

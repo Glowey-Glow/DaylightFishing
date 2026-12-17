@@ -2,10 +2,10 @@
 
 ## Unreleased
 - Updates: the switch is now named Newer Version Alert, and once turned off it can be turned on again (it stayed off before).
-- Welcome, tours and What's New: shown as soon as what was in the way closes (a fight, Daylight UI's setup guide, another plugin's guide), with no check on a timer (shared code: GloweyLib 1.6.0).
-- Welcome: one line, how to start; the list of what Fishing Mode changes is left out.
+- Welcome, tours and What's New: shown once what was in the way closes (a fight, Daylight UI's setup guide, another plugin's guide), with no check on a timer (shared code: GloweyLib 1.6.0).
+- Welcome: one line with the fishing key and how to start; the list of what Fishing Mode changes is left out. The tour runs only from Start Tour or Retake Tour, one step per part of the menu.
 - Fishing Mode: no longer starts on a character without Fishing (a pole put on, /fish or the key); the chat says Learn Fishing first. After a /reload it waits for the skill to load before starting again.
-- Fishing Mode: dying outside a fight (a fall, drowning) ends it; the UI comes back and the weapons go back on.
+- Fishing Mode: dying outside a fight (a fall, drowning) ends it; the UI comes back, and the weapons go back on once the character is alive again (the game refuses gear changes while dead).
 - First start: the fishing key box no longer opens by itself; Space is the key until changed in the options.
 - Start text: the options page, the welcome and the tour say /fish or equip a pole (the data text needs a display addon without Daylight UI).
 - Skill: read through the game's documented skill call when the profession list has no Fishing line.
@@ -13,11 +13,10 @@
 - Logout: the sound, soft interact and auto loot settings go back as the game logs out in Fishing Mode (also for another account or a profile swap), and are set again at the next login.
 - Weapons: a fight that starts while the fishing pole is still going on puts the weapons back on once it ends, even when the pole landed during the fight.
 - Options: two pages. Fishing holds the basics and the four keys (Cast and Hook, Apply Bait, Open Catches, Start or Stop Fishing, each set in the same key box); More holds the rest. No setting changed or reset.
-- Names: Equip Fishing Pole, Re-Equip Weapons, Turn On With a Pole Equipped, Fade the UI, Open Catches (one name for the clam and chest opener), Caught, Fishing Maxed.
+- Names: Equip Fishing Pole, Re-Equip Weapons, Turn On with a Pole Equipped, Fade the UI, Open Catches (one name for the clam and chest opener), Caught, Fishing Maxed.
 - Bait and food picks: Reapply When It Runs Out and Eat When Well Fed Ends are switches in the picks (right-click a bait or the Food button); shift-right-click no longer turns them on or off.
 - Menu: one top row ("Fishing 135 / 150 ›" and the close button); the bait's time counts down under the bait on; the cast button names its key ("Space · Cast").
 - Hook Without Clicking the Bobber off: the fishing key is left alone while the line is out; click the bobber to hook.
-- Welcome: one line with the fishing key; the tour runs only from Start Tour or Retake Tour, one step per part of the menu.
 - Catch Log: new Log Catches switch (on by default, More > Catch Log). In Fishing Mode it counts casts, catches, fish that got away and the items caught, per zone and Fishing skill band, for all characters on the account. Counts and item numbers only: no names. Clear Log deletes them.
 - Here: the menu's bottom row shows what is caught in the zone, the three most caught items with their share of the catches (from 50 recorded catches; fewer: Few Records). Hover an item for its count. From players' recorded catches (Data from Efficient Games, CC BY 4.0), or the Catch Log once it holds more for the zone.
 - Fishing Guide: click Here to open it, left of the menu. The zone and its quest levels (the middle half of the zone's quest levels), the skill and level; each catch's share, with the rare ones as icons; the Catch Log's catches and getaways at the current skill from 20 casts; zones on the same continent whose quest levels fit the character (click: waypoint); the next rank (click: where to go); the data credit.

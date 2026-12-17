@@ -43,7 +43,7 @@ check("the Fishing page: its five switches", #onPage.fishing == 5, table.concat(
 -- The rows on screen: the Fishing page.
 Guide.OpenOption("fishing", "autoMode")
 Advance(1.5)
-local want = { L["Start Fishing"], L["Turn On With a Pole Equipped"], L["Equip Fishing Pole"], L["Show the Fishing Menu"],
+local want = { L["Start Fishing"], L["Turn On with a Pole Equipped"], L["Equip Fishing Pole"], L["Show the Fishing Menu"],
 	L["Fade the UI"], L["Set the Sound for Fishing"], L["Cast and Hook"], L["Apply Bait"], L["Open Catches"], L["Start or Stop Fishing"] }
 local seen = 0
 for _, label in ipairs(want) do
