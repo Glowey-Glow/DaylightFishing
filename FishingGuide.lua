@@ -196,12 +196,8 @@ ns.GuideSpec = {
 	end,
 	-- (One line: how to start, and the key. The key's name is put in at login: Intro, below.)
 	intro = L["/fish or equip a pole."],
-	takes = function()
-		return {
-			L["Weapons: the best fishing pole goes on; weapons return when Fishing Mode ends."],
-			L["Sound, soft interact and auto loot: restored when Fishing Mode ends."],
-		}
-	end,
+	-- (The welcome is that one line: no "What it takes over" list. GloweyLib Guide MINOR 7.)
+	showTakes = false,
 	tour = "fishing",
 	news = NEWS,
 	-- (2026-11-16: everyone gets the welcome and the tour once more with this release.)

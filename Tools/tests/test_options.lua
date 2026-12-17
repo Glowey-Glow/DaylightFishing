@@ -179,8 +179,20 @@ RunTimers(2)
 local intro = NS.GuideSpec and NS.GuideSpec.intro or ""
 Check("E: the welcome's first line: one line, the key named", not intro:find("\n", 1, true) and intro:find(key, 1, true) ~= nil
 	and intro:find("/fish", 1, true) ~= nil, intro)
-local takes = NS.GuideSpec and NS.GuideSpec.takes and NS.GuideSpec.takes() or {}
-Check("E: two short lines of what it takes over", #takes <= 2, #takes)
+-- (GloweyLib Guide MINOR 7, showTakes = false: the welcome note's body is that line alone, no "What
+-- it takes over" list.)
+local function NoteOf(f, seen)
+	if type(f) ~= "table" or seen[f] then return nil end
+	seen[f] = true
+	if rawget(f, "main") and rawget(f, "body") and f:IsShown() then return f end
+	for _, k in ipairs(f.__kids or {}) do local c = NoteOf(k, seen) if c then return c end end
+	return nil
+end
+local shown = NS.Guide and NS.Guide.Welcome and pcall(NS.Guide.Welcome)
+local wnote = shown and NoteOf(UIParent, {})
+local body = wnote and wnote.body:GetText() or ""
+Check("E: the welcome is one line, no list", body == intro and body ~= "", body)
+if wnote then wnote:Hide() end
 
 -- F: binding names.
 Check("F: the toggle binding: Start or Stop Fishing", _G.BINDING_NAME_GLOWEYFISHING_TOGGLE == L["Start or Stop Fishing"],

@@ -143,9 +143,7 @@ L["Couldn't save the fishing key."] = "Angeltaste konnte nicht gespeichert werde
 L["Fishing key: %s."] = "Angeltaste: %s."
 
 -- 2026-11-16 additions
-L["Tell Me When a Newer Version Is Out"] = "Melden, wenn eine neuere Version da ist"
 L["Updates"] = "Aktualisierungen"
-L["Your copy tells others in your guild and group which version it is, and you hear about a newer one (once a session). Off: nothing is sent or heard."] = "Diese Kopie teilt Gilde und Gruppe mit, welche Version sie ist, und meldet eine neuere (einmal pro Sitzung). Aus: Nichts wird gesendet oder empfangen."
 
 -- 2026-11-16 additions (tours, welcome)
 L["A fight puts the one-hand weapon and shield back on together, at once."] = "Ein Kampf legt Einhandwaffe und Schild sofort zusammen wieder an."
@@ -169,7 +167,6 @@ L["Show"] = "Anzeigen"
 L["Shows the tour again from its first step."] = "Zeigt die Tour erneut ab dem ersten Schritt."
 L["Skill"] = "Fertigkeit"
 L["Skip Tour"] = "Tour überspringen"
-L["Sound, soft interact and auto loot: restored when Fishing Mode ends."] = "Ton, sanfte Interaktion und automatisches Plündern: zurückgesetzt, wenn der Angelmodus endet."
 L["Start"] = "Starten"
 L["Start Tour"] = "Tour starten"
 L["Newer version alert (once a session; off under Updates)."] = "Hinweis auf neuere Version (einmal pro Sitzung; abschaltbar unter Aktualisierungen)."
@@ -181,7 +178,6 @@ L["What it takes over (you can go back any time with Revert in its options):"] =
 L["What It Takes Over:"] = "Was es übernimmt:"
 L["What's New"] = "Was neu ist"
 L["What's New in %s"] = "Neu in %s"
-L["Weapons: the best fishing pole goes on; weapons return when Fishing Mode ends."] = "Waffen: Die beste Angelrute wird angelegt; die Waffen kehren zurück, wenn der Angelmodus endet."
 
 -- 1.6.14: first-start key pick
 L["Forever Fishing uses %s: pick another key."] = "Forever Fishing nutzt %s: wählt eine andere Taste."

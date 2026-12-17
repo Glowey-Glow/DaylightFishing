@@ -143,9 +143,7 @@ L["Couldn't save the fishing key."] = "낚시 키를 저장할 수 없습니다.
 L["Fishing key: %s."] = "낚시 키: %s"
 
 -- 2026-11-16 additions
-L["Tell Me When a Newer Version Is Out"] = "새 버전이 나오면 알림"
 L["Updates"] = "업데이트"
-L["Your copy tells others in your guild and group which version it is, and you hear about a newer one (once a session). Off: nothing is sent or heard."] = "설치된 애드온이 길드원과 파티원에게 자신의 버전을 알리고, 더 새로운 버전이 나오면 알려 줍니다(세션당 한 번). 끄면 아무것도 보내거나 받지 않습니다."
 
 -- 2026-11-16 additions (tours, welcome)
 L["A fight puts the one-hand weapon and shield back on together, at once."] = "전투 시작 즉시 한손 무기와 방패를 함께 다시 장착"
@@ -169,7 +167,6 @@ L["Show"] = "보기"
 L["Shows the tour again from its first step."] = "둘러보기를 첫 단계부터 다시 보여 줍니다."
 L["Skill"] = "숙련도"
 L["Skip Tour"] = "둘러보기 건너뛰기"
-L["Sound, soft interact and auto loot: restored when Fishing Mode ends."] = "소리, 소프트 상호작용, 자동 획득: 낚시 모드 종료 시 복원"
 L["Start"] = "시작"
 L["Start Tour"] = "둘러보기 시작"
 L["Newer version alert (once a session; off under Updates)."] = "새 버전 알림(세션당 한 번, 업데이트에서 끄기)"
@@ -181,7 +178,6 @@ L["What it takes over (you can go back any time with Revert in its options):"] =
 L["What It Takes Over:"] = "가져가는 기능:"
 L["What's New"] = "새 소식"
 L["What's New in %s"] = "%s 새 소식"
-L["Weapons: the best fishing pole goes on; weapons return when Fishing Mode ends."] = "무기: 가장 좋은 낚싯대 장착, 낚시 모드 종료 시 무기 복귀"
 
 -- 1.6.14: first-start key pick
 L["Forever Fishing uses %s: pick another key."] = "Forever Fishing이 %s 사용 중: 다른 키를 고르세요."

@@ -1,6 +1,9 @@
 # Glowey's Fishing
 
 ## Unreleased
+- Updates: the switch is now named Newer Version Alert, and once turned off it can be turned on again (it stayed off before).
+- Welcome, tours and What's New: shown as soon as what was in the way closes (a fight, Daylight UI's setup guide, another plugin's guide), with no check on a timer (shared code: GloweyLib 1.6.0).
+- Welcome: one line, how to start; the list of what Fishing Mode changes is left out.
 - Fishing Mode: no longer starts on a character without Fishing (a pole put on, /fish or the key); the chat says Learn Fishing first. After a /reload it waits for the skill to load before starting again.
 - Fishing Mode: dying outside a fight (a fall, drowning) ends it; the UI comes back and the weapons go back on.
 - First start: the fishing key box no longer opens by itself; Space is the key until changed in the options.

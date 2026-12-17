@@ -143,9 +143,7 @@ L["Couldn't save the fishing key."] = "无法保存钓鱼按键。"
 L["Fishing key: %s."] = "钓鱼按键：%s。"
 
 -- 2026-11-16 additions
-L["Tell Me When a Newer Version Is Out"] = "有新版本时通知我"
 L["Updates"] = "更新"
-L["Your copy tells others in your guild and group which version it is, and you hear about a newer one (once a session). Off: nothing is sent or heard."] = "你安装的这个插件会向公会和队伍中的其他人告知其版本，有更新版本时也会通知你（每次登录一次）。关闭：不发送也不接收任何内容。"
 
 -- 2026-11-16 additions (tours, welcome)
 L["A fight puts the one-hand weapon and shield back on together, at once."] = "战斗开始时立即同时换回单手武器和盾牌。"
@@ -169,7 +167,6 @@ L["Show"] = "显示"
 L["Shows the tour again from its first step."] = "从第一步起重新显示导览。"
 L["Skill"] = "技能"
 L["Skip Tour"] = "跳过导览"
-L["Sound, soft interact and auto loot: restored when Fishing Mode ends."] = "声音、软交互和自动拾取：钓鱼模式结束时恢复。"
 L["Start"] = "开始"
 L["Start Tour"] = "开始导览"
 L["Newer version alert (once a session; off under Updates)."] = "新版本提醒（每次登录一次；可在更新中关闭）。"
@@ -181,7 +178,6 @@ L["What it takes over (you can go back any time with Revert in its options):"] =
 L["What It Takes Over:"] = "它接管的内容："
 L["What's New"] = "更新内容"
 L["What's New in %s"] = "%s更新内容"
-L["Weapons: the best fishing pole goes on; weapons return when Fishing Mode ends."] = "武器：装上最好的鱼竿；钓鱼模式结束时换回武器。"
 
 -- 1.6.14: first-start key pick
 L["Forever Fishing uses %s: pick another key."] = "Forever Fishing 正在使用 %s：请选其他按键。"

@@ -94,7 +94,12 @@ check("after step 5: closed", not optionsOpen())
 -- The engine from What's New, motion off then on.
 local G = _G.DaylightFishingDB and _G.DaylightFishingDB.guide
 local function start()
-	if _G.DaylightUIInstaller then _G.DaylightUIInstaller:Hide() end
+	-- (Hidden until it stays hidden: the welcome waiting behind it (GloweyLib Guide MINOR 7) shows in
+	-- the setup window a frame after it hides, where the old 5 s retry only did so by its timing.)
+	for _ = 1, 3 do
+		if _G.DaylightUIInstaller and _G.DaylightUIInstaller:IsShown() then _G.DaylightUIInstaller:Hide() end
+		Advance(0.1)
+	end
 	Guide.News(true)
 	Advance(0.5)
 	local okR = Guide.Run(Guide.NEWS_TOUR, false) == true
