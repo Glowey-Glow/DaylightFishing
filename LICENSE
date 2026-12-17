@@ -17,4 +17,10 @@ installed to run.
 Exceptions: the bundled libraries (Libs) keep their own licences, listed in
 Libs/THIRD_PARTY_NOTICES.txt.
 
+Data exception: Data/WatersData.lua holds data from Efficient Games
+(https://efficient.games), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/): players' recorded fishing
+loot and quest levels, added up and changed as its header says. That file is
+under CC BY 4.0, not the terms above.
+
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

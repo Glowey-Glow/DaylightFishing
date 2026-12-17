@@ -16,6 +16,7 @@
 - Hook Without Clicking the Bobber off: the fishing key is left alone while the line is out; click the bobber to hook.
 - Welcome: one line with the fishing key; the tour runs only from Start Tour or Retake Tour, one step per part of the menu.
 - Catch Log: new Log Catches switch (on by default, More > Catch Log). In Fishing Mode it counts casts, catches, fish that got away and the items caught, per zone and Fishing skill band, for all characters on the account. Counts and item numbers only: no names. Clear Log deletes them.
+- Here: the menu's bottom row shows what is caught in the zone, the three most caught items with their share of the catches (from 50 recorded catches; fewer: Few Records). Hover an item for its count. From players' recorded catches (Data from Efficient Games, CC BY 4.0), or the Catch Log once it holds more for the zone.
 
 ## 1.13.2
 - Updates: new Wait for Two Players switch (off by default). On, the newer-version notice waits until two different players have the newer version, so one player's test build never sets it off.

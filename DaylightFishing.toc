@@ -6,6 +6,7 @@
 ## Notes: Works on its own, and integrates with Daylight UI when it's installed (its options window, look and profiles). Fishing Mode from a data text button. Equips your pole, sets the sound up for fishing, and puts your bait and a one-button cast under your character.
 ## Author: Glowey
 ## X-License: All Rights Reserved
+## X-Credits: Fishing Guide catches and quest levels: Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0.
 ## X-Curse-Project-ID: 1799572
 ## X-Glowey-Prefix: DaylightFish
 ## Version: @project-version@
@@ -40,6 +41,7 @@ FishingGuide.lua
 Food.lua
 Core.lua
 Safety.lua
+Data\WatersData.lua
 Waters.lua
 Open.lua
 Clashes.lua

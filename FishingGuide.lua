@@ -18,7 +18,10 @@ end
 -- One part of the menu on screen (Core.lua Fishing.TourPart), or nil.
 local function Part(name)
 	local F = Fishing()
-	return F and F.TourPart and F.TourPart(name) or nil
+	local f = F and F.TourPart and F.TourPart(name) or nil
+	-- (The Here strip and the Fishing Guide: Waters.lua.)
+	if not f and ns.Waters and ns.Waters.Part then f = ns.Waters.Part(name) end
+	return f
 end
 
 -- What's New tour helpers (Guide.lua MINOR 4): the baits shown on the menu (else the menu), the
@@ -295,6 +298,11 @@ Guide.AddTour("fishing", {
 	  text = L["This session's catches."],
 	  key = L["Click: catch list"],
 	  part = function() return Part("caught") end },
+	{ title = L["Here"],
+	  when = function() return Part("here") ~= nil end,
+	  text = L["What is caught in this zone, the most first, with its share of the catches."],
+	  key = L["Hover an icon: the item and its count."],
+	  part = function() return Part("here") end },
 	{ title = L["Fights"],
 	  text = L["Weapons go back on at once, shield and all."],
 	  key = L["A fight ends Fishing Mode: turn it on again after."] },

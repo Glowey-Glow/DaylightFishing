@@ -189,3 +189,219 @@ function Waters.LoggedAt(zone, band)
 	for id, n in pairs(type(b.i) == "table" and b.i or {}) do items[id] = n end
 	return { c = b.c or 0, k = b.k or 0, e = b.e or 0, h = b.h or 0, i = items }
 end
+
+-- ---------------------------------------------------------------------------------------------
+-- What is caught here: EG Link's recorded loot windows (Data/WatersData.lua, CC BY 4.0) or the
+-- player's own log, whichever holds more catches for the zone; never the two mixed.
+-- ---------------------------------------------------------------------------------------------
+
+Waters.ENOUGH = 50   -- catches before any % is shown (owner, 2026-12-16)
+Waters.RARE = 0.05   -- under this share an item folds into the Rare strip (the Fishing Guide)
+
+local function Data() return type(ns.WatersData) == "table" and ns.WatersData or nil end
+Waters.Data = Data
+
+-- The zone's records: { from = "eg" or "log", n = catches, items = { { id, count }, ... } most first },
+-- or nil when neither has any. The log's count is the item's quantity (a fish comes one a catch).
+function Waters.Here(zone)
+	local D = Data()
+	local eg = D and D.zones and D.zones[zone]
+	local w = Waters.Log(false)
+	local z = w and w.z[zone]
+	local k, counts = 0, {}
+	if type(z) == "table" then
+		for _, b in pairs(z) do
+			if type(b) == "table" then
+				k = k + (tonumber(b.k) or 0)
+				for id, n in pairs(type(b.i) == "table" and b.i or {}) do counts[id] = (counts[id] or 0) + n end
+			end
+		end
+	end
+	if eg and (eg.n or 0) >= k then
+		local items = {}
+		for i, it in ipairs(eg.items or {}) do items[i] = { it[1], it[2] } end
+		return { from = "eg", n = eg.n or 0, items = items }
+	end
+	if k > 0 then
+		local items = {}
+		for id, n in pairs(counts) do items[#items + 1] = { id, math.min(n, k) } end
+		table.sort(items, function(a, b)
+			if a[2] ~= b[2] then return a[2] > b[2] end
+			return a[1] < b[1]
+		end)
+		return { from = "log", n = k, items = items }
+	end
+	return nil
+end
+
+-- An item's share as the strip and the guide show it: "24%".
+function Waters.Percent(count, n)
+	if not n or n <= 0 then return "" end
+	return ("%d%%"):format(math.floor(count * 100 / n + 0.5))
+end
+
+-- The line under an item's tooltip: how many of the catches here held it.
+function Waters.CountLine(rec, count)
+	local L = ns.L
+	if rec.from == "eg" then return L["%d of %d catches here. Pools included."]:format(count, rec.n) end
+	return L["%d of %d logged catches here."]:format(count, rec.n)
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- The Here strip: the bottom row of the fishing menu, right of the catch count (the menu's size
+-- never changes for it: it holds secure buttons). Text and textures only once made.
+--   n >= 50:        Here [i] 24%  [i] 14%  [i] 14%
+--   under 50:       Here [i] [i] [i]  Few Records
+--   none:           Here  No Records
+-- ---------------------------------------------------------------------------------------------
+
+local strip
+local ICON, GAP = 14, 6
+
+local function Api() return ns.API or (ns.DUI and ns.DUI.API) or (_G.DaylightUI and _G.DaylightUI.API) end
+
+local function ItemTip(self)
+	local L = ns.L
+	if not self.id then return end
+	GameTooltip:SetOwner(self, "ANCHOR_TOP")
+	GameTooltip:SetItemByID(self.id)
+	local r, g, b = ns.Host.Color("TEXT")
+	GameTooltip:AddLine(Waters.CountLine(self.rec, self.count), r, g, b, true)
+	if self.rec.from == "log" then GameTooltip:AddLine(L["Logged"], ns.Host.Color("LABEL")) end
+	GameTooltip:Show()
+end
+
+local function StripTip(self)
+	local L = ns.L
+	local rec, line = strip.rec
+	if rec and rec.from == "eg" then
+		line = L["%d catches recorded here. Pools included."]:format(rec.n)
+	elseif rec then
+		line = L["%d catches logged here."]:format(rec.n)
+	elseif Waters.On() then
+		line = L["No records here yet. Catches here are logged."]
+	else
+		line = L["No records here yet."]
+	end
+	-- (EG Link's records carry their credit: CC BY 4.0.)
+	local text = (rec and rec.from == "eg") and { line, L["Data from Efficient Games, CC BY 4.0."] } or line
+	ns.Host.Tip(self, L["Here"], text, Waters.StripHint and Waters.StripHint() or nil, "ANCHOR_TOP")
+end
+
+local function Build(menu)
+	local API = Api()
+	local PAD = P.PAD or 10
+	strip = CreateFrame("Frame", nil, menu)
+	strip:SetSize(40, ICON)
+	strip:SetPoint("BOTTOMRIGHT", menu, "BOTTOMRIGHT", -PAD, 9)
+	strip:EnableMouse(true)
+	strip:SetScript("OnEnter", StripTip)
+	strip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	strip.label = API.Text(strip, "tiny", "LEFT")
+	strip.label:SetText(ns.L["Here"])
+	ns.Host.Ink(strip.label, "LABEL")
+	strip.note = API.Text(strip, "tiny", "LEFT")
+	ns.Host.Ink(strip.note, "OFF")
+	strip.icons = {}
+	for i = 1, 3 do
+		local b = CreateFrame("Button", nil, strip)
+		b:SetSize(ICON, ICON)
+		b.icon = b:CreateTexture(nil, "ARTWORK")
+		b.icon:SetAllPoints()
+		b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		b.pct = API.Text(strip, "tiny", "LEFT")
+		ns.Host.Ink(b.pct, "VALUE")
+		b:SetScript("OnEnter", ItemTip)
+		b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		strip.icons[i] = b
+	end
+	if Waters.BuildMore then Waters.BuildMore(strip) end
+	Waters.strip = strip
+end
+
+-- The strip drawn for the zone the player is in now. Text, textures and its own width only.
+function Waters.Draw()
+	if not strip then return end
+	local rec = Waters.Here(Waters.Zone())
+	strip.rec = rec
+	local x = math.ceil(strip.label:GetStringWidth()) + GAP
+	strip.label:ClearAllPoints()
+	strip.label:SetPoint("LEFT", strip, "LEFT", 0, 0)
+	local shown = rec and math.min(3, #rec.items) or 0
+	local enough = rec and rec.n >= Waters.ENOUGH
+	for i, b in ipairs(strip.icons) do
+		local it = i <= shown and rec.items[i] or nil
+		if it then
+			b.id, b.count, b.rec = it[1], it[2], rec
+			b.icon:SetTexture(C_Item.GetItemIconByID(it[1]) or 134400)
+			b:ClearAllPoints()
+			b:SetPoint("LEFT", strip, "LEFT", x, 0)
+			b:Show()
+			x = x + ICON + 2
+			if enough then
+				b.pct:SetText(Waters.Percent(it[2], rec.n))
+				b.pct:ClearAllPoints()
+				b.pct:SetPoint("LEFT", strip, "LEFT", x, 0)
+				b.pct:Show()
+				x = x + math.ceil(b.pct:GetStringWidth()) + GAP
+			else
+				b.pct:Hide()
+				x = x + 2
+			end
+		else
+			b.id = nil
+			b:Hide()
+			b.pct:Hide()
+		end
+	end
+	if not enough then
+		strip.note:SetText(rec and ns.L["Few Records"] or ns.L["No Records"])
+		strip.note:ClearAllPoints()
+		strip.note:SetPoint("LEFT", strip, "LEFT", x + (shown > 0 and 2 or 0), 0)
+		strip.note:Show()
+		x = x + (shown > 0 and 2 or 0) + math.ceil(strip.note:GetStringWidth())
+	else
+		strip.note:Hide()
+		x = x - GAP
+	end
+	if Waters.DrawMore then x = Waters.DrawMore(strip, x) end
+	strip:SetWidth(math.max(1, x))
+end
+
+-- Core.lua UpdateMenu: the strip made (once) and drawn into the menu's bottom row.
+function Waters.Place(menu)
+	if not menu then return end
+	if not strip then Build(menu) end
+	strip:SetShown(true)
+	Waters.Draw()
+end
+
+-- A part for the tour (FishingGuide.lua): "here", the strip; nil when it isn't on screen.
+function Waters.Part(name)
+	if name == "here" and strip and strip:IsVisible() then return strip end
+	return nil
+end
+
+-- Logged a cast, catch or lost bite: the strip (and the guide) follow.
+function Waters.Logged()
+	if strip and strip:IsVisible() then Waters.Draw() end
+	if Waters.Refresh then Waters.Refresh() end
+end
+
+-- Zone changes, heard only while Fishing Mode is on (Waters.Sync, from Core's Fishing.Changed):
+-- ZONE_CHANGED, ZONE_CHANGED_INDOORS, ZONE_CHANGED_NEW_AREA (Blizzard_Minimap minimap.lua:373-375),
+-- the skill (the log's band) and the level (the Fishing Guide).
+local events = CreateFrame("Frame")
+Waters.WATCH = { "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "SKILL_LINES_CHANGED", "PLAYER_LEVEL_UP" }
+function Waters.Sync()
+	local on = P.Active() == true
+	for _, e in ipairs(Waters.WATCH) do
+		if on then pcall(events.RegisterEvent, events, e) else pcall(events.UnregisterEvent, events, e) end
+	end
+	if on and strip and strip:IsVisible() then Waters.Draw() end
+	if Waters.Refresh then Waters.Refresh() end
+end
+events:SetScript("OnEvent", function()
+	if strip and strip:IsVisible() then Waters.Draw() end
+	if Waters.Refresh then Waters.Refresh() end
+end)

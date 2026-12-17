@@ -48,6 +48,11 @@
    map calls standing in with the client's own UiMap table (UIMAP, from the game's data export): casts,
    catches, items, got away and not hooked counted once per zone and skill band, only in Fishing Mode
    with Log Catches on; account-wide, numbers only; the item cap; another version's log kept; Clear Log.
+13. The Here strip (test_waters.lua), in the same world: Stranglethorn Vale's three most caught items with
+   their shares, Few Records under 50, No Records, the log once it holds more, zone changes, the menu's size
+   kept, no timer; its fit in every language (check_here_fit). The data file (check_waters_data): the
+   credit, its shape, the design's numbers on EG Link 10a5995, and a byte-identical rerun of
+   Tools/waters/build.py on the same inputs.
 Exit code 0: all green.
 """
 import io, os, re, sys
@@ -450,6 +455,118 @@ def check_words():
     return ["label in the first person: %r" % w for w in bad]
 
 
+# The Here strip (Waters.lua Draw) in the menu's bottom row, every language: "Here", three 14 px icons
+# (2 px after each) and the widest share "100%" (6 px after each), or the icons and "Few Records" / "No
+# Records", then the chevron (4 + 8 px), right of the widest catch count "999 Caught" and its chevron
+# (Core.lua UpdateCatch: text + 16), PAD 10 at each side, 4 px between: in the menu's least WIDTH 300.
+# Tiny text (10) in check_fit's fonts.
+def check_here_fit():
+    try:
+        from PIL import ImageFont
+    except ImportError:
+        print("here strip [fit]: SKIP (no Pillow)")
+        return []
+    expressway = os.path.join(ADDONS, "DaylightUI", "Media", "fonts", "ExpresswayFree.ttf")
+    win = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+    fonts = {"latin": expressway, "ruRU": os.path.join(win, "arial.ttf"),
+             "koKR": os.path.join(win, "malgun.ttf"), "zhCN": os.path.join(win, "msyh.ttc")}
+    for f in fonts.values():
+        if not os.path.exists(f):
+            print("here strip [fit]: SKIP (no font %s)" % f)
+            return []
+    fails, tightest = [], (999, "")
+    for loc in ["enUS"] + LOCALES:
+        have = {} if loc == "enUS" else dict(LINE.findall(text(os.path.join(REPO, "Locales", loc + ".lua"))))
+        font = ImageFont.truetype(fonts.get(loc, fonts["latin"]), 10)
+        w = lambda k: font.getlength(have.get(k, k))
+        catch = 10 + font.getlength(have.get("%d Caught", "%d Caught").replace("%d", "999")) + 16
+        here = w("Here") + 6
+        states = {"shares": here + 3 * (14 + 2) + 3 * (font.getlength("100%") + 6) - 6,
+                  "few": here + 3 * (14 + 2 + 2) + 2 + w("Few Records"),
+                  "none": here + w("No Records")}
+        for state, width in states.items():
+            spare = 300 - 10 - (width + 12) - 4 - catch
+            tightest = min(tightest, (spare, "%s %s" % (loc, state)))
+            if spare < 0:
+                fails.append("here strip %s (%s): %.0f px too wide" % (loc, state, -spare))
+    print("here strip [fit]: %d languages, tightest %.0f px spare (%s), %d too wide" % (len(LOCALES) + 1, tightest[0], tightest[1], len(fails)))
+    return fails
+
+
+# Data/WatersData.lua (Tools/waters/build.py): the credit line, its shape, and on the EG Link commit it
+# was built from (10a5995) the numbers the design names; a rerun on the same inputs writes the same bytes.
+EGLINK = os.environ.get("GLOWEY_EGLINK", r"E:\daylight\reference\eglink\repo")
+
+
+def check_waters_data():
+    import subprocess, tempfile
+    import lupa.lua51 as l51
+    path = os.path.join(REPO, "Data", "WatersData.lua")
+    if not os.path.exists(path):
+        return ["waters data: no Data/WatersData.lua"]
+    src = text(path)
+    fails = []
+    if "-- Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0.\n" not in src:
+        fails.append("waters data: the credit line is not in the header")
+    L = l51.LuaRuntime(unpack_returned_tuples=True)
+    ns = L.eval("{}")
+    L.eval("function(s, ns) local f = assert(loadstring(s)) f('DaylightFishing', ns) end")(src, ns)
+    D = ns.WatersData
+    zones, levels, cont = dict(D.zones), dict(D.levels), dict(D.continent)
+    total = sum(z.n for z in zones.values())
+    if total != D.windows:
+        fails.append("waters data: windows %s, zones add up to %d" % (D.windows, total))
+    for m, z in zones.items():
+        items = [z["items"][i] for i in range(1, len(z["items"]) + 1)]
+        if any(c > z.n for _, c in ((it[1], it[2]) for it in items)):
+            fails.append("waters data: %d has an item on more windows than it has" % m)
+        if [it[2] for it in items] != sorted((it[2] for it in items), reverse=True):
+            fails.append("waters data: %d's items not most first" % m)
+    for m, b in levels.items():
+        if b[2] - b[1] > 10 or b[1] > b[2]:
+            fails.append("waters data: %d's band %d-%d" % (m, b[1], b[2]))
+        if m not in cont:
+            fails.append("waters data: %d has no continent" % m)
+    for cap in (1453, 1454, 1455, 1456, 1457, 1458):
+        if cap in levels:
+            fails.append("waters data: capital %d has a quest band" % cap)
+    if D.commit == "10a5995":
+        want = [(len(zones) == 18, "18 zones"), (total == 1846, "1,846 windows"),
+                (zones.get(1434) and zones[1434].n == 328 and zones[1434].src == 2 and zones[1434]["items"][1][1] == 6358
+                 and zones[1434]["items"][1][2] == 80, "Stranglethorn Vale 328, src 2, Oily Blackmouth 80"),
+                (sum(1 for z in zones.values() if z.n >= 50) == 10, "10 zones with 50+"),
+                (1436 in levels and 1436 not in zones and tuple(levels[1436][i] for i in (1, 2)) == (13, 18), "Westfall: band 13-18, no catches"),
+                (tuple(levels[1434][i] for i in (1, 2)) == (37, 44), "Stranglethorn Vale 37-44"),
+                (1412 not in levels and 1440 not in levels, "Mulgore and Ashenvale withheld (wider than 10)"),
+                (cont.get(2521) == 947 and cont.get(1434) == 1415 and cont.get(1413) == 1414, "continents")]
+        for ok, what in want:
+            if not ok:
+                fails.append("waters data (10a5995): " + what)
+    rerun = "skipped (no EG Link or game data here)"
+    head = None
+    if os.path.isdir(EGLINK):
+        head = subprocess.run(["git", "-C", EGLINK, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True).stdout.strip()
+    gd = gamedata_dir()
+    built = re.search(r"game client's tables \(build ([0-9.]+)\)", src)
+    if head and gd and head == D.commit and built and os.path.basename(gd) == built.group(1):
+        out = os.path.join(tempfile.mkdtemp(), "WatersData.lua")
+        r = subprocess.run([sys.executable, "-I", os.path.join(REPO, "Tools", "waters", "build.py"), "--out", out,
+                            "--eglink", EGLINK, "--gamedata", gd], capture_output=True, text=True)
+        if r.returncode != 0 or not os.path.exists(out):
+            fails.append("waters data: the generator failed: " + (r.stderr or r.stdout)[-300:])
+            rerun = "failed"
+        elif io.open(out, "rb").read() != io.open(path, "rb").read():
+            fails.append("waters data: a rerun on the same inputs writes other bytes (edited by hand, or not deterministic)")
+            rerun = "differs"
+        else:
+            rerun = "byte-identical"
+    elif head and head != D.commit:
+        rerun = "skipped (EG Link is at %s: run Tools/waters/build.py)" % head
+    print("waters data: %d zones, %d windows, %d quest bands, commit %s, rerun %s, %d problems"
+          % (len(zones), total, len(levels), D.commit, rerun, len(fails)))
+    return fails
+
+
 # test_safety.lua's start: Mastercraft's old switch still in the plugin's settings file (as in the
 # owner's DaylightFishing.lua), and another plugin's welcome up (_G.DaylightGuides), which kept
 # v1.13.2's first-run key box asking again every 5 s.
@@ -466,6 +583,8 @@ def main():
     fails += check_fit()
     fails += check_skill_fit()
     fails += check_words()
+    fails += check_here_fit()
+    fails += check_waters_data()
     for mode in ("standalone", "dui"):
         fails += check_tour(mode)
         fails += check_tour(mode, "test_input.lua", "input")
@@ -486,6 +605,7 @@ def main():
         fails += check_tour(mode, "test_correct_npc.lua", "game windows while faded", "hat_world.lua")
         fails += check_tour(mode, "test_options.lua", "options and menu", "hat_world.lua")
         fails += check_tour(mode, "test_waters_log.lua", "catch log", "hat_world.lua")
+        fails += check_tour(mode, "test_waters.lua", "fishing guide", "hat_world.lua")
     fails += check_real_dui()
     for f in fails:
         print("FAIL", f)

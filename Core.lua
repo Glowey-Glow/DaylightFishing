@@ -807,6 +807,8 @@ function UpdateMenu(fromBags)
 	menu.swap:SetPoint("TOP", menu, "TOPLEFT", right, top - CAST_SIZE - 3)
 	menu.swap:SetShown(#owed > 0)
 	UpdateCatch(true)
+	-- (The Here strip, right of the catch count: Waters.lua. Same row, same size.)
+	if ns.Waters then ns.Waters.Place(menu) end
 	UpdateSkill()
 	menu:SetSize(width, -top + CAST_SIZE + 30)
 	SkinWindow(menu)
@@ -2156,6 +2158,8 @@ function Fishing.Changed()
 	if ns.Open then ns.Open.Sync() end
 	-- (Food.lua: Well Fed is heard only while Fishing Mode is on.)
 	if ns.Food then ns.Food.Sync() end
+	-- (Waters.lua: zone changes are heard only while Fishing Mode is on.)
+	if ns.Waters then ns.Waters.Sync() end
 	if not InCombatLockdown() and ns.Host.RefreshOptions then ns.Host.RefreshOptions() end
 end
 

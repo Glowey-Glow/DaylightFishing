@@ -43,6 +43,8 @@ What's new in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 Copyright (c) 2026 Glowey. All rights reserved. Free to download and play with; see [LICENSE](LICENSE). The bundled libraries keep their own licenses (Libs/THIRD_PARTY_NOTICES.txt).
 
+The Fishing Guide's catches and quest levels (Data/WatersData.lua): Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). That file is under CC BY 4.0; Tools/waters/build.py writes it.
+
 ## Development
 
 The shared code (Host.lua, Hub.lua, Update.lua, ErrorTag.lua, Guide.lua) is GloweyLib, in its own repository (`E:\daylight\GloweyLib`). The packager puts it in the zip at `Libs/GloweyLib` (`.pkgmeta` externals, a pinned tag); for local work `Libs\GloweyLib` is a junction to that folder (`New-Item -ItemType Junction -Path Libs\GloweyLib -Target E:\daylight\GloweyLib`). Edit it there, never here, and follow its MINOR rule (its README).
