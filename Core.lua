@@ -56,6 +56,7 @@ local DEFAULTS = {
 	opacity = 0.85,
 	padCatchList = false,
 	padTrainerBox = false,
+	padGuideBox = false,    -- Fishing Guide Always On (Waters.lua's panel, kept like the two above)
 	openCatches = true,     -- Open Catches and Clams (Open.lua)
 	openPrompt = false,     -- its window while Fishing Mode is off
 	baitToUse = "auto",     -- Bait to Use: "auto" (the best usable) or a bait's item ID
@@ -63,6 +64,7 @@ local DEFAULTS = {
 	foodToUse = "auto",     -- Food to Use (Food.lua): "auto" (the best usable) or a food's item ID
 	autoEat = false,        -- Auto Eat (Food.CastStep): with Well Fed gone, the next cast press eats
 	logCatches = true,      -- Log Catches (Waters.lua): casts, catches and getaways counted per zone, account-wide
+	classicSkill = false,   -- Classic Zone Skill (WatersGuide.lua): a hint from Classic data, off by default
 }
 
 -- Read once and kept until a setting of ours changes (GloweyLib's Settings.lua): the quiet screen
@@ -1707,6 +1709,9 @@ ns.Parts = { Get = Get, IconButton = IconButton, SkinWindow = SkinWindow, Print 
 	DEFAULTS = DEFAULTS,
 	KeyText = KeyText,
 	PadOff = function() return SubMenus.PadOff == nil or SubMenus.PadOff() end,
+	-- (WatersGuide.lua: B on its panel, kept open by Fishing Guide Always On, gives the cursor back.)
+	SubMenuBack = function(f) return SubMenus.Back ~= nil and SubMenus.Back(f) end,
+	SyncSubMenus = function() if SubMenus.Sync then SubMenus.Sync() end end,
 	-- (Food.lua: Well Fed came or went, so the skill row's boosted number follows. Text only.)
 	UpdateSkill = function()
 		if menu and menu:IsShown() and UpdateSkill then UpdateSkill() end
@@ -2694,6 +2699,15 @@ local function HowText(rank)
 	return text
 end
 
+-- The next rank for the Fishing Guide (WatersGuide.lua): its title, what it takes and whether it can
+-- be learned now; nil at the top rank.
+ns.Parts.NextRank = function()
+	local skill, cap = FishingSkill()
+	local rank = NextRank(skill, cap)
+	if not rank then return nil end
+	return RankTitle(rank), HowText(rank), CanLearn(rank, skill)
+end
+
 -- Kept short: the next rank as the title, what it takes (wrapped), whether you can learn it, the
 -- click. The skill itself is on the bar already.
 function Fishing.SkillTooltip(anchor)
@@ -2773,6 +2787,8 @@ local function Waypoint(name, spot)
 	Print(L["Waypoint: %s."]:format(where))
 	return true
 end
+-- (The Fishing Guide's For Level rows: WatersGuide.lua.)
+ns.Parts.Waypoint = Waypoint
 
 local BOX_ROWS, BOX_ROW = 8, 30
 
@@ -3014,7 +3030,11 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 do
-	local KEEP = { { key = "padCatchList" }, { key = "padTrainerBox" } }
+	-- (Each: its setting, how to make it, and the frame it is now. Waters' Fishing Guide joins with
+	-- ns.Parts.KeepSubMenu.)
+	local KEEP = { { key = "padCatchList", build = function() BuildPanel() return panel end, current = function() return panel end },
+		{ key = "padTrainerBox", build = function() BuildBox() return box end, current = function() return box end } }
+	ns.Parts.KeepSubMenu = function(key, build, current) KEEP[#KEEP + 1] = { key = key, build = build, current = current } end
 	local kept = setmetatable({}, { __mode = "k" })     -- frame -> held open by Always On
 	local listed = setmetatable({}, { __mode = "k" })   -- frame -> put on the game's list by us
 	local prepared = setmetatable({}, { __mode = "k" })
@@ -3121,11 +3141,10 @@ do
 	function SubMenus.Sync(ending)
 		local pad = PadOn()
 		local on = active and pad and menu ~= nil and menu:IsShown() and not SubMenus.Fighting()
-		KEEP[1].frame, KEEP[2].frame = panel, box
-		for i, k in ipairs(KEEP) do
-			local f = k.frame
+		for _, k in ipairs(KEEP) do
+			local f = k.current()
 			if on and Get(k.key) == true then
-				if i == 1 then BuildPanel(); f = panel else BuildBox(); f = box end
+				f = k.build()
 				if f and not kept[f] then
 					Prepare(f)
 					kept[f] = true
@@ -4194,7 +4213,7 @@ me.On("SettingChanged", function(scope, path)
 	elseif path == "showMenu" or path == "menuScale" then
 		ShowMenu(true)
 		SubMenus.Sync()
-	elseif path == "padCatchList" or path == "padTrainerBox" then
+	elseif path == "padCatchList" or path == "padTrainerBox" or path == "padGuideBox" then
 		SubMenus.Sync()
 	elseif path == "sound" or path == "sfxVolume" or path == "musicVolume" or path == "ambienceVolume"
 		or path == "setSfx" or path == "setMusic" or path == "setAmbience"

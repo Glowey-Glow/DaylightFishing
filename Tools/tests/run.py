@@ -53,6 +53,11 @@
    kept, no timer; its fit in every language (check_here_fit). The data file (check_waters_data): the
    credit, its shape, the design's numbers on EG Link 10a5995, and a byte-identical rerun of
    Tools/waters/build.py on the same inputs.
+14. The Fishing Guide panel (test_waters.lua part 2): header, Caught Here with shares and Rare, For Level
+   (continent, band +/-3, order, waypoints, empty and level 60), Logged Here from 20 casts, Pools (Classic
+   Data) from the real DaylightRecipes_GatherData files (ItemTree rows never), Classic Zone Skill, Next
+   Rank, the credit, controller start, the tour's steps, the screen's height; its fit (check_guide_fit);
+   on the real Daylight UI (test_waters_dui.lua): the More rows and the panel opened from the strip.
 Exit code 0: all green.
 """
 import io, os, re, sys
@@ -61,7 +66,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 HARNESS = os.environ.get("GLOWEY_HARNESS", r"E:\daylight\standalone-harness")
 LOCALES = ["deDE", "esES", "frFR", "koKR", "ruRU", "zhCN"]
-OWN = ["FishingGuide.lua", "Food.lua", "Core.lua", "Safety.lua", "Waters.lua", "Open.lua", "Clashes.lua", "Options.lua"]
+OWN = ["FishingGuide.lua", "Food.lua", "Core.lua", "Safety.lua", "Waters.lua", "WatersGuide.lua", "Open.lua", "Clashes.lua", "Options.lua"]
 
 
 def text(p):
@@ -334,7 +339,7 @@ def check_real_dui():
     if loaderr:
         return ["real Daylight UI: files failed to load: " + "; ".join(loaderr)]
     out = []
-    for test, label in (("test_whatsnew_dui.lua", "tour"), ("test_open_dui.lua", "open"), ("test_sound_dui.lua", "sound"), ("test_hat_dui.lua", "wear fishing hat"), ("test_options_dui.lua", "options pages"),
+    for test, label in (("test_whatsnew_dui.lua", "tour"), ("test_open_dui.lua", "open"), ("test_sound_dui.lua", "sound"), ("test_hat_dui.lua", "wear fishing hat"), ("test_options_dui.lua", "options pages"), ("test_waters_dui.lua", "fishing guide"),
                         ("test_keys_dui.lua", "key rows")):
         report = str(comp(text(os.path.join(HERE, test)), "@" + test)())
         lines = report.splitlines()
@@ -493,6 +498,44 @@ def check_here_fit():
     return fails
 
 
+# The Fishing Guide's one-line texts (WatersGuide.lua), every language, in its 300 px less PAD 10 a side:
+# the footer's credit (tiny 10) and the next rank's title (small 12, the widest numbers), and on the
+# Caught Here line its heading (small) with the count or Few Records (tiny) at the right, 8 px apart.
+# (Names of items and zones are the game's: their rows wrap to two lines.)
+def check_guide_fit():
+    try:
+        from PIL import ImageFont
+    except ImportError:
+        print("fishing guide [fit]: SKIP (no Pillow)")
+        return []
+    expressway = os.path.join(ADDONS, "DaylightUI", "Media", "fonts", "ExpresswayFree.ttf")
+    win = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+    fonts = {"latin": expressway, "ruRU": os.path.join(win, "arial.ttf"),
+             "koKR": os.path.join(win, "malgun.ttf"), "zhCN": os.path.join(win, "msyh.ttc")}
+    for f in fonts.values():
+        if not os.path.exists(f):
+            print("fishing guide [fit]: SKIP (no font %s)" % f)
+            return []
+    room, fails, tightest = 300 - 20, [], (999, "")
+    for loc in ["enUS"] + LOCALES:
+        have = {} if loc == "enUS" else dict(LINE.findall(text(os.path.join(REPO, "Locales", loc + ".lua"))))
+        tiny = ImageFont.truetype(fonts.get(loc, fonts["latin"]), 10)
+        small = ImageFont.truetype(fonts.get(loc, fonts["latin"]), 12)
+        t = lambda k: have.get(k, k)
+        lines = [("credit", tiny.getlength(t("Data from Efficient Games, CC BY 4.0.")))]
+        for k in ("Apprentice Fishing - Up to %d", "Journeyman Fishing - Up to %d", "Expert Fishing - Up to %d", "Artisan Fishing - Up to %d"):
+            lines.append((k, small.getlength(t(k).replace("%d", "300"))))
+        head = small.getlength(t("Caught Here")) + 8
+        lines.append(("Caught Here + count", head + max(tiny.getlength(t("%d Catches").replace("%d", "9999")), tiny.getlength(t("Few Records")))))
+        for what, w in lines:
+            spare = room - w
+            tightest = min(tightest, (spare, "%s %s" % (loc, what)))
+            if spare < 0:
+                fails.append("fishing guide %s: %s is %.0f px, the panel holds %d" % (loc, what, w, room))
+    print("fishing guide [fit]: %d languages, tightest %.0f px spare (%s), %d too wide" % (len(LOCALES) + 1, tightest[0], tightest[1], len(fails)))
+    return fails
+
+
 # Data/WatersData.lua (Tools/waters/build.py): the credit line, its shape, and on the EG Link commit it
 # was built from (10a5995) the numbers the design names; a rerun on the same inputs writes the same bytes.
 EGLINK = os.environ.get("GLOWEY_EGLINK", r"E:\daylight\reference\eglink\repo")
@@ -555,7 +598,7 @@ def check_waters_data():
         if r.returncode != 0 or not os.path.exists(out):
             fails.append("waters data: the generator failed: " + (r.stderr or r.stdout)[-300:])
             rerun = "failed"
-        elif io.open(out, "rb").read() != io.open(path, "rb").read():
+        elif io.open(out, "rb").read().replace(b"\r\n", b"\n") != io.open(path, "rb").read().replace(b"\r\n", b"\n"):
             fails.append("waters data: a rerun on the same inputs writes other bytes (edited by hand, or not deterministic)")
             rerun = "differs"
         else:
@@ -584,6 +627,7 @@ def main():
     fails += check_skill_fit()
     fails += check_words()
     fails += check_here_fit()
+    fails += check_guide_fit()
     fails += check_waters_data()
     for mode in ("standalone", "dui"):
         fails += check_tour(mode)

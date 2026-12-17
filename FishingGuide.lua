@@ -219,7 +219,8 @@ end
 
 -- Each step's "key": the one thing to do or remember, drawn under the text in its own band
 -- (Guide.lua). The text around it doesn't say it again.
-Guide.AddTour("fishing", {
+-- (Kept on ns: the tests walk its steps, test_waters.lua.)
+ns.FishingTour = {
 	-- (The menu shows for the tour even with Fishing Mode off, and goes again after.)
 	start = function() local F = Fishing() if F and F.TourPreview then F.TourPreview(true) end end,
 	finished = function() local F = Fishing() if F and F.TourPreview then F.TourPreview(false) end end,
@@ -301,11 +302,25 @@ Guide.AddTour("fishing", {
 	{ title = L["Here"],
 	  when = function() return Part("here") ~= nil end,
 	  text = L["What is caught in this zone, the most first, with its share of the catches."],
-	  key = L["Hover an icon: the item and its count."],
+	  key = L["Click it: the Fishing Guide."],
 	  part = function() return Part("here") end },
+	{ title = L["Fishing Guide"],
+	  when = function() return Part("here") ~= nil end,
+	  -- (The panel opens for this step and closes after it: Waters.lua / WatersGuide.lua.)
+	  open = function() if ns.Waters and ns.Waters.Open then ns.Waters.Open(true) end end,
+	  close = function() if ns.Waters and ns.Waters.Open then ns.Waters.Open(false) end end,
+	  text = L["This zone's catches and quest levels, zones for the level, and the next rank."],
+	  key = L["Click a zone: waypoint."],
+	  target = function() return Part("guide") end },
 	{ title = L["Fights"],
 	  text = L["Weapons go back on at once, shield and all."],
 	  key = L["A fight ends Fishing Mode: turn it on again after."] },
+	{ title = L["Classic Zone Skill"], options = true,
+	  open = function() Guide.OpenOption("more", "classicSkill") end,
+	  text = L["Off by default. On: the Fishing Guide adds the zone's skill from Classic data."],
+	  key = L["Turn it on here."],
+	  target = function() return Rows({ { "classicSkill", L["Classic Zone Skill"] } }) end,
+	  close = CloseUnlessNext },
 	{ title = L["Settings"],
 	  text = function()
 		return string.format(L["%s: the basics and the four keys. %s: the rest. %s there replays this tour."],
@@ -317,4 +332,5 @@ Guide.AddTour("fishing", {
 		end
 		return string.format(L["Find them in Daylight UI's options: %s."], SettingsPath())
 	  end },
-} })
+} }
+Guide.AddTour("fishing", ns.FishingTour)

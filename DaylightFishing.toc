@@ -43,6 +43,7 @@ Core.lua
 Safety.lua
 Data\WatersData.lua
 Waters.lua
+WatersGuide.lua
 Open.lua
 Clashes.lua
 Options.lua

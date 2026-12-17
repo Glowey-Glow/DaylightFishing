@@ -120,6 +120,12 @@ local more = { id = "more", label = L["More"],
 		} },
 		-- (Waters.lua: counts only, account-wide. Clear Log asks first: the confirm of Daylight UI's
 		-- options, Options/Widgets.lua item.confirm, or GloweyLib Host's.)
+		-- (WatersGuide.lua. Classic Zone Skill: read from Glowey's Recipes' gathering data, GPL-3.0,
+		-- only where it is installed; off by default, owner 2026-12-16. The tour shows where it is.)
+		{ label = L["Fishing Guide"], items = {
+			{ type = "toggle", key = "classicSkill", label = L["Classic Zone Skill"],
+			  desc = L["Fishing Guide: Classic data's zone skill. Needs Glowey's Recipes."] },
+		} },
 		{ label = L["Catch Log"], items = {
 			{ type = "toggle", key = "logCatches", label = L["Log Catches"],
 			  desc = L["Casts, catches and getaways per zone. Counts only, all characters."] },
@@ -127,11 +133,13 @@ local more = { id = "more", label = L["More"],
 			  func = function() if ns.Waters then ns.Waters.Clear() end end,
 			  desc = L["Deletes the logged counts."] },
 		} },
-		{ label = L["For Controller Only"], desc = L["Needs the game's controller interface. Neither takes the cursor: B gives it back."], items = {
+		{ label = L["For Controller Only"], desc = L["Needs the game's controller interface. None takes the cursor: B gives it back."], items = {
 			{ type = "toggle", key = "padCatchList", label = L["Catch List Always On"],
 			  desc = L["Opens with Fishing Mode, stays until it ends."], disabled = P.PadOff },
 			{ type = "toggle", key = "padTrainerBox", label = L["Trainer Box Always On"],
 			  desc = L["Where to learn the next rank. Opens with Fishing Mode, stays until it ends."], disabled = P.PadOff },
+			{ type = "toggle", key = "padGuideBox", label = L["Fishing Guide Always On"],
+			  desc = L["Opens with Fishing Mode, stays until it ends."], disabled = P.PadOff },
 		} },
 		{ label = L["Look"], items = {
 			{ type = "toggle", key = "duiOpacity", label = L["Use Daylight UI's Opacity"], hidden = NoDaylight,

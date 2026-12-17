@@ -17,6 +17,10 @@
 - Welcome: one line with the fishing key; the tour runs only from Start Tour or Retake Tour, one step per part of the menu.
 - Catch Log: new Log Catches switch (on by default, More > Catch Log). In Fishing Mode it counts casts, catches, fish that got away and the items caught, per zone and Fishing skill band, for all characters on the account. Counts and item numbers only: no names. Clear Log deletes them.
 - Here: the menu's bottom row shows what is caught in the zone, the three most caught items with their share of the catches (from 50 recorded catches; fewer: Few Records). Hover an item for its count. From players' recorded catches (Data from Efficient Games, CC BY 4.0), or the Catch Log once it holds more for the zone.
+- Fishing Guide: click Here to open it, left of the menu. The zone and its quest levels (the middle half of the zone's quest levels), the skill and level; each catch's share, with the rare ones as icons; the Catch Log's catches and getaways at the current skill from 20 casts; zones on the same continent whose quest levels fit the character (click: waypoint); the next rank (click: where to go); the data credit.
+- Fishing Guide: Pools (Classic Data) lists the zone's fishing pools and what they give in Classic, when Glowey's Recipes' gathering data is installed (read from it, nothing copied).
+- Classic Zone Skill: new switch (off by default, More > Fishing Guide) adds the zone's skill from Classic data to the Fishing Guide; the tour shows where it is.
+- Controller: Fishing Guide Always On (More > For Controller Only), like the catch list and the trainer box; the cursor starts on the first zone.
 
 ## 1.13.2
 - Updates: new Wait for Two Players switch (off by default). On, the newer-version notice waits until two different players have the newer version, so one player's test build never sets it off.

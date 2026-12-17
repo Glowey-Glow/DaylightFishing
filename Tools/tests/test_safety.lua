@@ -29,7 +29,8 @@ if not (type(F) == "table" and F.Toggle) then return fails, report end
 
 -- E: every C_Timer.After from here on, with the function that asked for it.
 local OWN = { ["@Core.lua"] = true, ["@Safety.lua"] = true, ["@Options.lua"] = true, ["@Food.lua"] = true,
-	["@Open.lua"] = true, ["@FishingGuide.lua"] = true, ["@Clashes.lua"] = true }
+	["@Open.lua"] = true, ["@FishingGuide.lua"] = true, ["@Clashes.lua"] = true, ["@Waters.lua"] = true,
+	["@WatersGuide.lua"] = true }
 local selfCalls = {}
 do
 	local after = C_Timer.After
