@@ -91,6 +91,22 @@ local function NewsLines113()
 	for k, line in ipairs(lines) do news113[k] = line end
 	return news113
 end
+-- 1.14.0's lines, the same way.
+local news114 = {}
+local function NewsLines114()
+	for k in pairs(news114) do news114[k] = nil end
+	local lines = {
+		string.format(L["%s on the menu's bottom row: the zone's three most caught items."], Pop(L["Here"])),
+		string.format(L["%s: click %s. The zone's catches, zones for the level and the next rank."], Pop(L["Fishing Guide"]), Pop(L["Here"])),
+		string.format(L["%s: casts, catches and getaways per zone, counts only."], Pop(L["Catch Log"])),
+		string.format(L["Options: two pages, %s (basics and four keys) and %s."], Pop(ns.GameText("PROFESSIONS_FISHING", L["Fishing"])), Pop(L["More"])),
+		string.format(L["%s and %s: switches in the bait and food picks."], Pop(L["Reapply When It Runs Out"]), Pop(L["Eat When Well Fed Ends"])),
+		L["Game windows (map, vendors, trainers) bring the UI back while open. Dying ends Fishing Mode."],
+		L["Data from Efficient Games, CC BY 4.0."],
+	}
+	for k, line in ipairs(lines) do news114[k] = line end
+	return news114
+end
 do
 	local f = CreateFrame("Frame")
 	f:RegisterEvent("PLAYER_LOGIN")
@@ -98,6 +114,7 @@ do
 		self:UnregisterAllEvents()
 		NewsLines()
 		NewsLines113()
+		NewsLines114()
 		-- (The welcome's line with the fishing key's own name: the settings are read by now.)
 		local P = ns.Parts
 		local key = P and P.KeyText and P.KeyText()
@@ -109,6 +126,7 @@ end
 
 -- What changed, newest first: shown once after an update ("What's new" in the options shows them again).
 local NEWS = {
+	{ version = "1.14.0", lines = NewsLines114() },
 	{ version = "1.13.0", lines = NewsLines113() },
 	{ version = "1.12.0", lines = NewsLines(),
 	  -- (The menu shows for the tour, Fishing Mode on or not, and goes again after: Fishing.TourPreview.)

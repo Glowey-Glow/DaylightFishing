@@ -479,3 +479,11 @@ L["Caught %d · Got Away %d"] = "낚음 %d · 놓침 %d"
 L["For Level %d"] = "레벨 %d에 맞는 곳"
 L["Level %d-%d"] = "레벨 %d-%d"
 L["Click: Fishing Guide"] = "클릭: 낚시 안내서"
+
+-- 1.14.0: What's New
+L["%s on the menu's bottom row: the zone's three most caught items."] = "메뉴 맨 아래 줄의 %s: 이 지역에서 가장 많이 잡힌 세 가지."
+L["%s: click %s. The zone's catches, zones for the level and the next rank."] = "%s: %s 클릭. 지역의 낚시 결과, 레벨에 맞는 지역, 다음 등급."
+L["%s: casts, catches and getaways per zone, counts only."] = "%s: 지역별 던지기, 낚은 것, 놓친 것 횟수만 기록."
+L["Options: two pages, %s (basics and four keys) and %s."] = "옵션: 두 페이지, %s(기본과 키 네 개)와 %s."
+L["%s and %s: switches in the bait and food picks."] = "%s 및 %s: 미끼와 음식 선택 창의 스위치."
+L["Game windows (map, vendors, trainers) bring the UI back while open. Dying ends Fishing Mode."] = "게임 창(지도, 상인, 전문 기술 상급자)이 열려 있는 동안 UI가 돌아옵니다. 죽으면 낚시 모드가 끝납니다."

@@ -1,6 +1,6 @@
 # Glowey's Fishing
 
-## Unreleased
+## 1.14.0
 - Updates: the switch is now named Newer Version Alert, and once turned off it can be turned on again (it stayed off before).
 - Welcome, tours and What's New: shown once what was in the way closes (a fight, Daylight UI's setup guide, another plugin's guide), with no check on a timer (shared code: GloweyLib 1.6.0).
 - Welcome: one line with the fishing key and how to start; the list of what Fishing Mode changes is left out. The tour runs only from Start Tour or Retake Tour, one step per part of the menu.

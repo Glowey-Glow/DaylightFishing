@@ -479,3 +479,11 @@ L["Caught %d · Got Away %d"] = "钓上 %d · 脱钩 %d"
 L["For Level %d"] = "适合等级 %d"
 L["Level %d-%d"] = "等级 %d-%d"
 L["Click: Fishing Guide"] = "点击：钓鱼指南"
+
+-- 1.14.0: What's New
+L["%s on the menu's bottom row: the zone's three most caught items."] = "菜单底行的%s：本区域最常钓到的三样物品。"
+L["%s: click %s. The zone's catches, zones for the level and the next rank."] = "%s：点击%s。本区域的渔获、适合等级的区域和下一级。"
+L["%s: casts, catches and getaways per zone, counts only."] = "%s：按区域记录抛竿、渔获和逃脱次数，仅计数。"
+L["Options: two pages, %s (basics and four keys) and %s."] = "选项：两页，%s（基础和四个按键）和%s。"
+L["%s and %s: switches in the bait and food picks."] = "%s和%s：鱼饵和食物选择中的开关。"
+L["Game windows (map, vendors, trainers) bring the UI back while open. Dying ends Fishing Mode."] = "游戏窗口（地图、商人、训练师）打开时界面会恢复。死亡会结束钓鱼模式。"

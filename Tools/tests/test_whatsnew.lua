@@ -1,4 +1,4 @@
--- What's New (FishingGuide.lua NEWS): 1.13.0's lines first, then the 1.12.0 tour on the standalone harness's stand-ins: every step's
+-- What's New (FishingGuide.lua NEWS): 1.14.0's and 1.13.0's lines first, then the 1.12.0 tour on the standalone harness's stand-ins: every step's
 -- when / open / target / close runs without an error, the targets resolve to visible frames, the
 -- when() gates as meant, and the real engine (GloweyLib Guide.lua) walks the tour to its end.
 -- Run by run.py, after the plugin's files have loaded and login has fired. Returns failures, report.
@@ -15,9 +15,23 @@ Check("guide and plugin loaded", Guide and F and ns.GuideSpec)
 if not (Guide and F and ns.GuideSpec) then return fails, report end
 
 local news = ns.GuideSpec.news
--- The newest: 1.13.0, lines only (today's features, each keyword in the accent).
-local newest = news[1]
-Check("newest news is 1.13.0", newest and newest.version == "1.13.0", newest and newest.version)
+-- The newest: 1.14.0, lines only (the redesign: Here, Fishing Guide, Catch Log, two pages, the data credit).
+local n114 = news[1]
+Check("newest news is 1.14.0", n114 and n114.version == "1.14.0", n114 and n114.version)
+Check("1.14.0: 7 lines, no tour", n114 and type(n114.lines) == "table" and #n114.lines == 7 and n114.tour == nil,
+	n114 and n114.lines and #n114.lines)
+for i, line in ipairs(n114 and n114.lines or {}) do
+	Check("1.14.0 line " .. i .. " is text", type(line) == "string" and #line > 10, line)
+end
+local joined114 = table.concat(n114 and n114.lines or {}, " ")
+for _, word in ipairs({ ns.L["Here"], ns.L["Fishing Guide"], ns.L["Catch Log"], ns.L["More"],
+		ns.L["Reapply When It Runs Out"], ns.L["Eat When Well Fed Ends"], ns.L["Data from Efficient Games, CC BY 4.0."] }) do
+	Check("1.14.0 names " .. word, joined114:find(word, 1, true) ~= nil)
+end
+
+-- Then 1.13.0, lines only (its features, each keyword in the accent).
+local newest = news[2]
+Check("then 1.13.0", newest and newest.version == "1.13.0", newest and newest.version)
 Check("1.13.0: 9 lines, no tour", newest and type(newest.lines) == "table" and #newest.lines == 9 and newest.tour == nil,
 	newest and newest.lines and #newest.lines)
 for i, line in ipairs(newest and newest.lines or {}) do
@@ -29,7 +43,7 @@ for _, word in ipairs({ L0["Open Catches"], L0["Bait to Use"], L0["Auto Reapply"
 		L0["Apply Bait"] }) do
 	Check("1.13.0 names " .. word, joined:find(word, 1, true) ~= nil)
 end
-Check("then 1.12.0", news[2] and news[2].version == "1.12.0", news[2] and news[2].version)
+Check("then 1.12.0", news[3] and news[3].version == "1.12.0", news[3] and news[3].version)
 local entry
 for _, n in ipairs(news) do if n.version == "1.12.0" then entry = n end end
 Check("1.12.0 still listed", entry ~= nil)

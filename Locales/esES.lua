@@ -479,3 +479,11 @@ L["Caught %d · Got Away %d"] = "Pescados %d · Escapados %d"
 L["For Level %d"] = "Para nivel %d"
 L["Level %d-%d"] = "Nivel %d-%d"
 L["Click: Fishing Guide"] = "Clic: guía de pesca"
+
+-- 1.14.0: What's New
+L["%s on the menu's bottom row: the zone's three most caught items."] = "%s en la fila inferior del menú: las tres capturas más comunes de la zona."
+L["%s: click %s. The zone's catches, zones for the level and the next rank."] = "%s: clic en %s. Capturas de la zona, zonas para el nivel y el siguiente rango."
+L["%s: casts, catches and getaways per zone, counts only."] = "%s: lanzamientos, capturas y escapadas por zona, solo cifras."
+L["Options: two pages, %s (basics and four keys) and %s."] = "Opciones: dos páginas, %s (lo básico y cuatro teclas) y %s."
+L["%s and %s: switches in the bait and food picks."] = "%s y %s: interruptores en la elección de cebo y comida."
+L["Game windows (map, vendors, trainers) bring the UI back while open. Dying ends Fishing Mode."] = "Las ventanas del juego (mapa, vendedores, instructores) devuelven la interfaz mientras están abiertas. Morir termina el modo pesca."

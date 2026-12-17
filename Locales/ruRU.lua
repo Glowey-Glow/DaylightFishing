@@ -482,3 +482,11 @@ L["Caught %d · Got Away %d"] = "Поймано %d · Сорвалось %d"
 L["For Level %d"] = "Для уровня %d"
 L["Level %d-%d"] = "Ур. %d-%d"
 L["Click: Fishing Guide"] = "Щелчок: путеводитель"
+
+-- 1.14.0: What's New
+L["%s on the menu's bottom row: the zone's three most caught items."] = "%s в нижней строке меню: три самых частых улова зоны."
+L["%s: click %s. The zone's catches, zones for the level and the next rank."] = "%s: щелкните %s. Улов зоны, зоны по уровню и следующий ранг."
+L["%s: casts, catches and getaways per zone, counts only."] = "%s: забросы, улов и сорвавшиеся рыбы по зонам, только числа."
+L["Options: two pages, %s (basics and four keys) and %s."] = "Настройки: две страницы, %s (основное и четыре клавиши) и %s."
+L["%s and %s: switches in the bait and food picks."] = "%s и %s: переключатели в выборе наживки и еды."
+L["Game windows (map, vendors, trainers) bring the UI back while open. Dying ends Fishing Mode."] = "Окна игры (карта, торговцы, учителя) возвращают интерфейс, пока открыты. Смерть завершает режим рыбалки."

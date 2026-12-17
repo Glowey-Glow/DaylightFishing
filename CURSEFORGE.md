@@ -6,30 +6,35 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.13.2
-- **Journeyman Fishing:** asks character level 10, as Forever's trainers do.
-- **Daylight UI 3.0:** search and hints match its new options pages.
-- **Wait for Two Players:** an optional, safer update notice.
+## New in 1.14.0
+- **Fishing Guide:** click Here on the menu. The zone's catches and quest levels, zones for the level, the next rank.
+- **Here:** the zone's three most caught items on the menu's bottom row.
+- **Catch Log:** casts, catches and getaways per zone, counts only, all characters.
+- **Two options pages:** Fishing (basics and four keys) and More.
+- **Safety:** dying ends Fishing Mode; game windows show through the faded UI; settings go back at logout.
 
 ## Turn on Fishing Mode
 - click the **Fishing Mode** data text on your Daylight UI data bars;
 - type `/fish`;
-- press the **Turn Fishing Mode On or Off** key (Key Bindings > AddOns > Glowey's Fishing);
-- use the **Fishing Mode** macro (make it with **Make a Fishing Mode Macro** in the settings and drag it to an action bar);
-- or just put on a fishing pole: Fishing Mode turns on by itself, and off when you take the pole off.
+- press the **Start or Stop Fishing** key (set in the options, or Key Bindings > AddOns > Glowey's Fishing);
+- use the **Fishing Mode** macro (**Make a Macro** in the settings, then drag it to an action bar);
+- or put on a fishing pole: Fishing Mode turns on by itself, and off when the pole comes off (**Turn On with a Pole Equipped**).
 
 ## While it's on
 - **Your best fishing pole** goes on, and the sound is set up for fishing (effects up, music and ambience down; each with its own switch and volume).
 - **Wear Fishing Hat:** a fishing hat from the bags goes on; the head item it replaced goes back on after.
-- **A fishing menu** under your character: the **Food** button, your bait (click to put it on, or press the **Apply Bait** key; right-click picks **Bait to Use**, else the best), the bait timer, the cast button and the weapons that go back on afterwards. Thin bars under the bait and the food show the lure and Well Fed time left.
-- **Auto Reapply** and **Auto Eat:** with the lure or Well Fed gone, the next cast press puts the bait back on or eats.
-- **Open Catches and Clams:** a fished clam, chest or trunk puts an Open button beside the cast button; one press opens one (or the **Open Catch** key).
-- **One key** casts, and hooks the fish once the bobber is out: Space by default, or any key or mouse button you like (**Set Fishing Key**).
+- **A fishing menu** under the character: the **Food** button, the bait (click to put it on, or press the **Apply Bait** key; right-click picks **Bait to Use**, else the best), the bait timer, the cast button and the weapons that go back on afterwards. Thin bars under the bait and the food show the lure and Well Fed time left.
+- **Reapply When It Runs Out** and **Eat When Well Fed Ends** (switches in the bait and food picks): with the lure or Well Fed gone, the next cast press puts the bait back on or eats.
+- **Open Catches:** a fished clam, chest or trunk puts an Open button beside the cast button; one press opens one (or the **Open Catches** key).
+- **One key** casts, and hooks the fish once the bobber is out: Space by default, or any key or mouse button (**Cast and Hook**).
 - **The rest of the UI fades away** while you stand and fish, keeping the menu, minimap, chat and bags.
 - **A catch counter** for the session (hover it for the totals, click it for the list).
-- **Fishing skill:** the bar at the top of the menu shows your skill against your rank's cap. Click it to see where to learn your next rank, and click a place for a waypoint.
+- **Fishing skill:** the menu's top row shows the skill against the rank's cap. Click it to see where to learn the next rank, and click a place for a waypoint.
+- **Here:** the menu's bottom row shows the zone's three most caught items and their share of the catches. Hover an item for its count.
+- **Fishing Guide:** click Here. The zone and its quest levels, the skill and level, each catch's share (rare ones as icons), the Catch Log's catches and getaways at the current skill, zones on the same continent that fit the level (click: waypoint) and the next rank. **Classic Zone Skill** (off by default) adds the zone's skill from Classic data; **Pools (Classic Data)** shows when Glowey's Recipes is installed.
+- **Catch Log:** casts, catches, fish that got away and the items caught, per zone and skill band, for all characters on the account. Counts and item numbers only. **Log Catches** turns it off, **Clear Log** deletes it.
 
-**Pulled into a fight?** Fishing Mode ends ("Combat Detected, Exiting Fishing Mode") and stays off. Your main hand and off hand (a one-hand and shield too) go back on at once, and your weapons always come back however Fishing Mode ends. **First start:** you pick your fishing key before the welcome (with Forever Fishing loaded, it tells you which key that one uses).
+**Pulled into a fight?** Fishing Mode ends ("Combat Detected, Exiting Fishing Mode") and stays off. The main hand and off hand (a one-hand and shield too) go back on at once, and the weapons always come back however Fishing Mode ends. **Dying** ends it too; the weapons go back on once alive again. **Game windows** (the world map, the game menu, vendors, trainers, mailboxes...) bring the faded UI back while open. **Logging out** in Fishing Mode puts the sound and game settings back.
 
 Everything goes back as it was when Fishing Mode ends.
 
@@ -41,7 +46,12 @@ Glowey's Fishing speaks German, French, Spanish, Russian, Korean and Simplified 
 ---
 
 ## Settings
-Daylight UI options > **Plugins > Fishing**. **Move the Menu** unlocks the fishing menu to drag it. Window opacity follows Daylight UI's, or set your own there. Help there has the tours and What's New (with **Start Tour**).
+Daylight UI options > **Plugins > Fishing**, two pages: **Fishing** (the basics and the four keys: Cast and Hook, Apply Bait, Open Catches, Start or Stop Fishing) and **More** (gear, menu, fade, sound, Fishing Guide, Catch Log, controller, look). **Move the Menu** unlocks the fishing menu to drag it. Window opacity follows Daylight UI's, or set its own there. Help on More has the tours and What's New (with **Start Tour**).
+
+---
+
+## Data credit
+Catches and quest levels in the Fishing Guide and the Here row: Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 
 ---
 
