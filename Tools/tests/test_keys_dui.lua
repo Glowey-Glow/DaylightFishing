@@ -44,30 +44,30 @@ local function Row(label, near)
 end
 local function RowText(r) return r and r.control and r.control.text and Plain(r.control.text:GetText()) end
 
-for _, p in ipairs({ { L["Open Catch"], "openPrompt" }, { L["Apply Bait"], "baitToUse" } }) do
+for _, p in ipairs({ { L["Open Catches"], "sound" }, { L["Apply Bait"], "sound" } }) do
 	local r = Row(p[1], p[2])
 	check(p[1] .. ": a shown row", r ~= nil and r:IsVisible())
 	check(p[1] .. ": reads Not Set", RowText(r) == L["Not Set"], RowText(r))
 end
 
-local r = Row(L["Open Catch"], "openPrompt")
+local r = Row(L["Open Catches"], "sound")
 if r and r.control then
 	r.control:Click("LeftButton")
 	Advance(0.5)
 	local kb = _G.DaylightFishingKeyBox
-	check("a click opens the key box for Open Catch", kb ~= nil and kb:IsShown() and Plain(kb.head:GetText()) == L["Open Catch"],
+	check("a click opens the key box for Open Catch", kb ~= nil and kb:IsShown() and Plain(kb.head:GetText()) == L["Open Catches"],
 		kb and kb.head:GetText())
 	if kb and kb:IsShown() then
 		kb:GetScript("OnKeyDown")(kb, "F")
 		Advance(1)
 		check("F: bound", FAKE_BINDINGS[OPEN] == "F", tostring(FAKE_BINDINGS[OPEN]))
-		r = Row(L["Open Catch"], "openPrompt")
+		r = Row(L["Open Catches"], "sound")
 		check("F: the row reads F", RowText(r) == "F", RowText(r))
-		F.BindKey(OPEN, L["Open Catch"])
+		F.BindKey(OPEN, L["Open Catches"])
 		Advance(0.5)
 		kb.clear:Click("LeftButton")
 		Advance(1)
-		r = Row(L["Open Catch"], "openPrompt")
+		r = Row(L["Open Catches"], "sound")
 		check("Clear: unbound, the row reads Not Set", FAKE_BINDINGS[OPEN] == nil and RowText(r) == L["Not Set"], RowText(r))
 	end
 end
@@ -75,11 +75,11 @@ end
 -- Open Catch grayed while Open Catches and Clams is off.
 D:Set("DaylightFishing", "openCatches", false)
 Advance(1)
-r = Row(L["Open Catch"], "openPrompt")
+r = Row(L["Open Catches"], "sound")
 check("Open Catches and Clams off: Open Catch grayed", r ~= nil and r.disabled == true, r and tostring(r.disabled))
 D:Set("DaylightFishing", "openCatches", true)
 Advance(1)
-r = Row(L["Open Catch"], "openPrompt")
+r = Row(L["Open Catches"], "sound")
 check("Open Catches and Clams on: Open Catch live", r ~= nil and not r.disabled, r and tostring(r.disabled))
 
 D.OptionsPanel.Toggle()

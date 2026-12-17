@@ -48,7 +48,7 @@ local Open = { CATCHES = CATCHES }
 ns.Open = Open
 
 local BINDING = "CLICK DaylightFishingOpen:LeftButton"
-_G["BINDING_NAME_" .. BINDING] = L["Open Catch"]
+_G["BINDING_NAME_" .. BINDING] = L["Open Catches"]
 Open.BINDING = BINDING
 
 local found, foundCount = nil, 0   -- the item the buttons open, and how many such catches are in the bags
@@ -75,12 +75,12 @@ local function Tooltip()
 	if found then
 		GameTooltip:SetItemByID(found)
 	else
-		GameTooltip:SetText(L["Open Catch"], ns.Host.Color("TITLE"))
+		GameTooltip:SetText(L["Open Catches"], ns.Host.Color("TITLE"))
 	end
 	local r, g, b = ns.Host.Color("TEXT")
 	GameTooltip:AddLine(L["Click: open it."], r, g, b)
 	local key = KeyName()
-	if key then GameTooltip:AddLine(L["Open Catch (%s) opens this one."]:format(key), ns.Host.Color("VALUE")) end
+	if key then GameTooltip:AddLine(L["Open Catches (%s) opens this one."]:format(key), ns.Host.Color("VALUE")) end
 end
 
 local function Wanted()
@@ -171,7 +171,7 @@ local function BuildPrompt()
 	prompt.label:SetPoint("LEFT", b, "RIGHT", 8, 0)
 	prompt.label:SetText(L["Open"])
 	ns.Host.Ink(prompt.label, "VALUE")
-	me.RegisterMover(prompt, "open", L["Open Button"], { "CENTER", UIParent, "CENTER", 0, -120 })
+	me.RegisterMover(prompt, "open", L["Open Catches"], { "CENTER", UIParent, "CENTER", 0, -120 })
 	return prompt
 end
 

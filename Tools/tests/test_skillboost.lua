@@ -24,9 +24,10 @@ WORLD.fishing, WORLD.cap, WORLD.gear, WORLD.lure, WORLD.lureEnd = 60, 150, 0, 0,
 F.Toggle(true)
 RunTimers(1)
 local menu = _G.DaylightFishingMenu
-Check("the menu is there", menu and menu.skillMax ~= nil)
-if not (menu and menu.skillMax) then return fails, report end
-local function Shown() return tostring(menu.skillMax:GetText() or "") end
+Check("the menu is there", menu and menu.skillText ~= nil)
+if not (menu and menu.skillText) then return fails, report end
+-- (One row: "Fishing  60 / 150 (160)": the numbers after the name.)
+local function Shown() return (tostring(menu.skillText:GetText() or ""):gsub("^[^%d]*", "")) end
 local function Plain(s) return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
 Check("no bonus: 60 / 150", Shown() == "60 / 150", Shown())

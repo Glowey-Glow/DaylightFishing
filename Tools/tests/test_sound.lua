@@ -76,7 +76,7 @@ if MODE ~= "standalone" then
 elseif G and G.OpenOption and G.OptionRow then
 	SetOpt("sound", true) SetOpt("setSfx", true) SetOpt("setMusic", true) SetOpt("setAmbience", true)
 	local function RowOf(key, label)
-		G.OpenOption("fishing", key)
+		G.OpenOption(key == "sound" and "fishing" or "more", key)
 		RunTimers(2)
 		return G.OptionRow(key, label)
 	end

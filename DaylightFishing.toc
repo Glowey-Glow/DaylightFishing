@@ -42,3 +42,4 @@ Core.lua
 Safety.lua
 Open.lua
 Clashes.lua
+Options.lua

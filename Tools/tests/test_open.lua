@@ -11,7 +11,7 @@
 --    off: no window. Open Catches and Clams off: no button, nothing set;
 --  * the key binding (Open Catch) opens with Fishing Mode and the window off; with nothing to open
 --    the chat says so;
---  * both settings are rows on the Fishing page of the options, shown, with their labels.
+--  * both settings are rows on its page of the options, shown, with their labels.
 -- Returns failures, report.
 local fails, report = {}, {}
 local function Check(name, ok, detail)
@@ -166,7 +166,7 @@ O.Scan = oldScan
 -- The key binding (Open Catch): works with Fishing Mode and the window off.
 local key = _G.DaylightFishingOpen
 Check("the key's button exists (CLICK DaylightFishingOpen)", key ~= nil and key.Click ~= nil)
-Check("its binding has a name", _G["BINDING_NAME_CLICK DaylightFishingOpen:LeftButton"] == L["Open Catch"])
+Check("its binding has a name", _G["BINDING_NAME_CLICK DaylightFishingOpen:LeftButton"] == L["Open Catches"])
 USED = {}
 if key then key:Click("LeftButton") end
 Check("the key opens the Battered Chest", USED[1] == "item:6356", USED[1])
@@ -185,24 +185,24 @@ for f, by in pairs(MADE_BY) do
 	end
 end
 
--- The settings: rows on the Fishing page, shown, with their labels. (Standalone: Glowey's own
+-- The settings: rows on its page, shown, with their labels. (Standalone: Glowey's own
 -- settings window. On Daylight UI: its real options window, test_open_dui.lua; the fake one has none.)
 local G = NS.Guide
 if MODE ~= "standalone" then
 	Note("options rows: on the real Daylight UI (test_open_dui.lua)")
 elseif G and G.OpenOption and G.OptionRow then
-	G.OpenOption("fishing", "openCatches")
+	G.OpenOption("more", "openCatches")
 	RunTimers(2)
-	local r1 = G.OptionRow("openCatches", L["Open Catches and Clams"])
-	local r2 = G.OptionRow("openPrompt", L["Open Button Outside Fishing Mode"])
-	Check("Open Catches and Clams: a shown row on the Fishing page", r1 ~= nil and r1:IsVisible())
-	Check("Open Button Outside Fishing Mode: a shown row on the Fishing page", r2 ~= nil and r2:IsVisible())
+	local r1 = G.OptionRow("openCatches", L["Open Catches"])
+	local r2 = G.OptionRow("openPrompt", L["Open Catches Outside Fishing Mode"])
+	Check("Open Catches and Clams: a shown row on its page", r1 ~= nil and r1:IsVisible())
+	Check("Open Button Outside Fishing Mode: a shown row on its page", r2 ~= nil and r2:IsVisible())
 	Check("Open Button Outside Fishing Mode: live with Open Catches and Clams on", r2 ~= nil and r2:GetAlpha() == 1, r2 and r2:GetAlpha())
 	-- (Grayed while Open Catches and Clams is off: drawn at 0.45, its switch off, Host.lua Row.)
 	SetOpt("openCatches", false)
-	G.OpenOption("fishing", "openPrompt")
+	G.OpenOption("more", "openPrompt")
 	RunTimers(2)
-	r2 = G.OptionRow("openPrompt", L["Open Button Outside Fishing Mode"])
+	r2 = G.OptionRow("openPrompt", L["Open Catches Outside Fishing Mode"])
 	Check("Open Catches and Clams off: Open Button Outside Fishing Mode grayed", r2 ~= nil and r2:GetAlpha() < 1, r2 and r2:GetAlpha())
 	SetOpt("openCatches", true)
 	if G.CloseOptions then G.CloseOptions() end

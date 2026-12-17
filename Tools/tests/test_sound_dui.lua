@@ -19,7 +19,7 @@ local function texts(f)
 	return table.concat(t, "|")
 end
 local errBefore = #ERRORS
-Guide.OpenOption("fishing", "setSfx")
+Guide.OpenOption("more", "setSfx")
 Advance(1.5)
 for _, p in ipairs({ { "setSfx", "Set Effects", "sfxVolume" }, { "setMusic", "Set Music", "musicVolume" },
 		{ "setAmbience", "Set Ambience", "ambienceVolume" } }) do
@@ -27,7 +27,7 @@ for _, p in ipairs({ { "setSfx", "Set Effects", "sfxVolume" }, { "setMusic", "Se
 	check(p[2] .. ": a shown row", r ~= nil and r:IsVisible())
 	check(p[2] .. ": its label", r ~= nil and texts(r):find(L[p[2]], 1, true) ~= nil, r and texts(r))
 	local sw = D.API.SettingInfo("DaylightFishing", p[1])
-	check(p[2] .. ": a switch, its hover text", type(sw) == "table" and sw.type == "toggle" and sw.desc == L["OFF: Uses Blizzard Settings"], sw and sw.desc)
+	check(p[2] .. ": a switch, its hover text", type(sw) == "table" and sw.type == "toggle" and sw.desc == L["Off: the game's own volume."], sw and sw.desc)
 	local sl = D.API.SettingInfo("DaylightFishing", p[3])
 	check(p[3] .. ": a slider in 1% steps, not hidden", type(sl) == "table" and sl.type == "slider" and sl.step == 0.01 and not sl.hidden, sl and sl.step)
 	check(p[3] .. ": its row shown", Guide.OptionRow(p[3]) ~= nil and Guide.OptionRow(p[3]):IsVisible())
@@ -38,7 +38,7 @@ local PAIRS = { { "setSfx", "sfxVolume" }, { "setMusic", "musicVolume" }, { "set
 for _, p in ipairs(PAIRS) do
 	D:Set("DaylightFishing", p[1], false)
 	Advance(1)
-	Guide.OpenOption("fishing", p[2])
+	Guide.OpenOption(p[2] == "sound" and "fishing" or "more", p[2])
 	Advance(1.5)
 	local info = D.API.SettingInfo("DaylightFishing", p[2])
 	local row = Guide.OptionRow(p[2])

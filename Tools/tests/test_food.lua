@@ -11,7 +11,8 @@
 --  * Auto Eat: with Well Fed gone the cast button eats (and reads Eat), while the meal is eaten
 --    it waits (Eating, an empty macro), with Well Fed back it casts; in a fight nothing swaps;
 --  * with Auto Reapply on too: the lure first, then the food, then the cast;
---  * shift-right-click toggles Auto Eat (said once each) and the comet on the Food button;
+--  * the food pick holds its switch, Eat When Well Fed Ends: a click turns Auto Eat off and on,
+--    nothing said, the comet on the Food button follows; shift-right-click is a right-click (UX-05);
 --  * the bars: under the Food button (Well Fed) and the selected bait (the lure), each the button's
 --    width, draining with the time (the OnUpdate fallback, and the game's duration objects when
 --    StatusBar:SetTimerDuration is there), hidden when the buff goes;
@@ -102,6 +103,13 @@ RunTimers(1)
 local menu, shown, cast = F.TourParts()
 local food = _G.DaylightFishingFood
 local function Macro() return tostring(cast:GetAttribute("macrotext")) end
+-- The word under the cast button, without the key before it ("SPACE · Eat": Core.lua cast.Say).
+local function State()
+	local t = tostring(cast.state:GetText() or "")
+	local key = F.TourParts and select(4, F.TourParts())
+	if key then t = t:gsub("^" .. key:gsub("%p", "%%%0") .. " · ", "") end
+	return t
+end
 Check("the Food button shows", food ~= nil and food:IsShown())
 if not (food and food:IsShown()) then return fails, report end
 local function X(b) local _, _, _, x = b:GetPoint(1) return x or 0 end
@@ -184,17 +192,18 @@ RunTimers(1)
 Check("Auto Eat off: the cast button casts", Macro():find("^/cast ") ~= nil, Macro())
 SetOpt("autoEat", true)
 Check("Auto Eat on, no Well Fed: the cast button eats the food", Macro() == "/use item:4594", Macro())
-Check("Auto Eat: it reads Eat", cast.state:GetText() == L["Eat"], cast.state:GetText())
+Check("Auto Eat: it reads Eat", State() == L["Eat"], cast.state:GetText())
+Check("Auto Eat: the key named before it", cast.state:GetText() == L["%s · %s"]:format(select(4, F.TourParts()) or "?", L["Eat"]), cast.state:GetText())
 RAN = {}
 cast:Click("LeftButton")
 Check("a press only eats (no cast in it)", RAN[1] == "/use item:4594" and not RAN[1]:find("/cast", 1, true), RAN[1])
 AURAS[1249511] = { spellId = 1249511, auraInstanceID = 70 }
 Fire("UNIT_AURA", "player", {})
 RunTimers(0.1)
-Check("eating: the press waits (empty macro, Eating)", Macro() == "" and cast.state:GetText() == L["Eating"], Macro())
+Check("eating: the press waits (empty macro, Eating)", Macro() == "" and State() == L["Eating"], Macro())
 AURAS[1249511] = nil
 WellFed(true)
-Check("Well Fed: the cast is back", Macro():find("^/cast ") ~= nil and cast.state:GetText() == L["Cast"], Macro())
+Check("Well Fed: the cast is back", Macro():find("^/cast ") ~= nil and State() == L["Cast"], Macro())
 WellFed(false)
 Check("Well Fed gone: the food is back on the button", Macro() == "/use item:4594", Macro())
 WORLD.combat = true
@@ -208,7 +217,7 @@ WellFed(false)
 
 -- With Auto Reapply: the lure first, then the food, then the cast.
 SetOpt("autoReapply", true)
-Check("both on, no lure, no Well Fed: the lure first", Macro():find("/use item:291005", 1, true) ~= nil and cast.state:GetText() == L["Bait"], Macro())
+Check("both on, no lure, no Well Fed: the lure first", Macro():find("/use item:291005", 1, true) ~= nil and State() == L["Bait"], Macro())
 WORLD.lureEnd = GetTime() + 600
 Fire("UNIT_INVENTORY_CHANGED", "player")
 RunTimers(0.1)
@@ -217,23 +226,32 @@ WellFed(true)
 Check("both up: the cast", Macro():find("^/cast ") ~= nil, Macro())
 SetOpt("autoReapply", false)
 
--- Shift-right-click: Auto Eat off and on, the comet.
+-- The food pick's switch: Auto Eat off and on, the comet; shift-right-click is a right-click.
 Check("Auto Eat on: the comet on the Food button", GLOW[food.top] == "comet" and Food.CometOn() == food.top)
 local oldShift = IsShiftKeyDown
 IsShiftKeyDown = function() return true end
 WORLD.prints = {}
 food:Click("RightButton")
-RunTimers(1)
-Check("shift-right-click: Auto Eat off", GetOpt("autoEat") == false, tostring(GetOpt("autoEat")))
-Check("shift-right-click: the comet goes", GLOW[food.top] == nil and Food.CometOn() == nil)
-Check("shift-right-click: no pick", not pick:IsShown())
-food:Click("RightButton")
-RunTimers(1)
-Check("shift-right-click again: on, the comet back", GetOpt("autoEat") == true and GLOW[food.top] == "comet")
-local lines2 = {}
-for _, line in ipairs(WORLD.prints) do lines2[#lines2 + 1] = line end
-Check("said once each: Off, then On", #lines2 == 2 and lines2[1]:find(L["Off"], 1, true) and lines2[2]:find(L["On"], 1, true), table.concat(lines2, " / "))
+RunTimers(0.1)
 IsShiftKeyDown = oldShift
+Check("shift-right-click: the food pick opens", pick:IsShown())
+Check("shift-right-click: Auto Eat unchanged", GetOpt("autoEat") == true, tostring(GetOpt("autoEat")))
+local sw = pick.switch
+Check("the pick: its switch, labeled", sw ~= nil and sw:IsShown() and pick.switchText:GetText() == L["Eat When Well Fed Ends"],
+	pick.switchText and pick.switchText:GetText())
+if sw then sw:Click("LeftButton") RunTimers(1) end
+Check("switch: Auto Eat off", GetOpt("autoEat") == false, tostring(GetOpt("autoEat")))
+Check("switch: the comet goes", GLOW[food.top] == nil and Food.CometOn() == nil)
+if sw then sw:Click("LeftButton") RunTimers(1) end
+Check("switch again: on, the comet back", GetOpt("autoEat") == true and GLOW[food.top] == "comet")
+Check("nothing said in the chat", #WORLD.prints == 0, table.concat(WORLD.prints, " / "))
+pick:Hide()
+local tipLines = {}
+local oldTipAdd = GameTooltip.AddLine
+GameTooltip.AddLine = function(_, text) tipLines[#tipLines + 1] = tostring(text) end
+food:GetScript("OnEnter")(food)
+GameTooltip.AddLine = oldTipAdd
+Check("the Food button's tooltip names no shift-right-click", not table.concat(tipLines, "\n"):find("Shift", 1, true), table.concat(tipLines, " | "))
 
 -- The bars, first without the game's duration objects (the OnUpdate fallback): this harness's
 -- objects answer any method, so the bars are told they have no SetTimerDuration.
@@ -344,21 +362,6 @@ do
 	Check("the loaded name shows", values[8957] == "Spinefin Halibut", values[8957])
 	C_Item.GetItemNameByID, NS.Host.RefreshOptions = oldName, oldRefresh
 	Food.Fill()
-end
-
--- The rows (standalone: Glowey's own settings window).
-local G = NS.Guide
-if MODE ~= "standalone" then
-	report[#report + 1] = "options rows: on the real Daylight UI (test_food_dui.lua)"
-elseif G and G.OpenOption and G.OptionRow then
-	for _, k in ipairs({ { "foodToUse", L["Food to Use"] }, { "autoEat", L["Auto Eat"] } }) do
-		G.OpenOption("fishing", k[1])
-		RunTimers(2)
-		local r = G.OptionRow(k[1], k[2])
-		Check(k[2] .. ": a shown row on the Fishing page", r ~= nil and r:IsVisible())
-	end
-	if G.CloseOptions then G.CloseOptions() end
-	RunTimers(2)
 end
 
 SetOpt("autoEat", false)

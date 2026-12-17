@@ -17,7 +17,7 @@
 -- meal is the last step before the line goes out. The macro of the cast button changes only out of
 -- a fight (a secure button), as Auto Reapply's does.
 
-local ADDON, ns = ...
+local _, ns = ...
 local L = ns.L
 
 local DUI = ns.DUI or _G.DaylightUI
@@ -280,8 +280,8 @@ function Food.Bars() return lureBar, foodBar end
 -- ---------------------------------------------------------------------------------------------
 -- The Food button: first in the menu's row, always there (dimmed with no food, so the row keeps its
 -- shape). Left-click eats (a secure "/use item:<id>", as the baits); right-click opens the food pick
--- (Core.lua's bait pick window, Fishing.OpenPick); shift-right-click turns Auto Eat on or off, and
--- the comet goes round it while it's on.
+-- (Core.lua's bait pick window, Fishing.OpenPick, with Eat When Well Fed Ends in it); the comet goes
+-- round it while Auto Eat is on.
 -- ---------------------------------------------------------------------------------------------
 
 local function Color(name) return ns.Host.Color(name) end
@@ -311,7 +311,6 @@ local function Tip(self)
 	if left then GameTooltip:AddLine(L["Well Fed: %d min"]:format(math.ceil(left / 60)), Color("VALUE")) end
 	if food then GameTooltip:AddLine(L["Click: eat it."], Color("TEXT")) end
 	GameTooltip:AddLine(L["Right-click: pick the food to use."], Color("TEXT"))
-	GameTooltip:AddLine(L["Shift-right-click: %s on or off."]:format(P.Pop(L["Auto Eat"])), Color("TEXT"))
 	if self.why == "missing" then
 		GameTooltip:AddLine(L["%s: not in bags, using Best."]:format(P.Pop(L["Food to Use"])), Color("TEXT"))
 	elseif self.why == "level" then
@@ -321,6 +320,7 @@ end
 
 -- The pick's spec (Core.lua Fishing.OpenPick).
 local SPEC = { key = "foodToUse", why = Why,
+	toggle = { key = "autoEat", label = L["Eat When Well Fed Ends"] },
 	fight = function() return L["The food pick can't open in a fight."] end,
 	list = function()
 		local list = {}
@@ -342,16 +342,6 @@ local SPEC = { key = "foodToUse", why = Why,
 	end }
 Food.SPEC = SPEC
 
--- Shift-right-click: Auto Eat on or off, said once in the chat (the options page, the cast button
--- and the comet follow through SettingChanged: Food.Changed).
-function Food.ToggleAutoEat()
-	local F = _G.DaylightFishing
-	if F and F.CloseBaitPick then F.CloseBaitPick() end
-	local on = not Get("autoEat")
-	if not pcall(DUI.Set, DUI, ADDON, "autoEat", on) then return end
-	ns.Parts.Print(L["%s: %s"]:format(ns.Parts.Pop(L["Auto Eat"]), on and L["On"] or L["Off"]))
-end
-
 local function Make(menu, size)
 	local b = ns.Parts.IconButton("DaylightFishingFood", menu, size, Tip)
 	b.count = API.Text(b.top, "tiny", "RIGHT")
@@ -361,7 +351,8 @@ local function Make(menu, size)
 	b:SetAttribute("type2", "")
 	b:SetScript("PostClick", function(self, which)
 		if which ~= "RightButton" then return end
-		if IsShiftKeyDown() then Food.ToggleAutoEat() else _G.DaylightFishing.OpenPick(self, SPEC) end
+		-- (Its Eat When Well Fed Ends box is in the pick: no modifier does more here.)
+		_G.DaylightFishing.OpenPick(self, SPEC)
 	end)
 	return b
 end
@@ -549,12 +540,5 @@ do
 		if row then row.desc = desc end
 		Food.desc = desc
 		return values, order
-	end
-	function Food.Row()
-		row = { type = "dropdown", key = "foodToUse", label = L["Food to Use"],
-			values = values, choices = Food.Fill,
-			order = function() return select(2, Food.Fill()) end }
-		Food.Fill()
-		return row
 	end
 end

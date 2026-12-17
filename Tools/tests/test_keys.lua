@@ -80,11 +80,11 @@ local function RowText(r)
 end
 local openRow, baitRow
 if standalone then
-	openRow = Row(L["Open Catch"], "openPrompt")
-	Check("Open Catch: a shown row on the Fishing page", openRow ~= nil and openRow:IsVisible())
+	openRow = Row(L["Open Catches"], "sound")
+	Check("Open Catch: a shown row on its page", openRow ~= nil and openRow:IsVisible())
 	Check("Open Catch: reads Not Set", RowText(openRow) == L["Not Set"], RowText(openRow))
-	baitRow = Row(L["Apply Bait"], "baitToUse")
-	Check("Apply Bait: a shown row on the Fishing page", baitRow ~= nil and baitRow:IsVisible())
+	baitRow = Row(L["Apply Bait"], "sound")
+	Check("Apply Bait: a shown row on its page", baitRow ~= nil and baitRow:IsVisible())
 	Check("Apply Bait: reads Not Set", RowText(baitRow) == L["Not Set"], RowText(baitRow))
 else
 	report[#report + 1] = "rows: on the real Daylight UI (test_keys_dui.lua)"
@@ -99,10 +99,10 @@ end
 local function Press(kb, key) kb:GetScript("OnKeyDown")(kb, key) RunTimers(1) end
 
 -- A click opens the box for Open Catch; F binds it.
-local kb = Open(OPEN, L["Open Catch"], openRow)
+local kb = Open(OPEN, L["Open Catches"], openRow)
 Check("a click opens the key box", kb ~= nil and kb:IsShown())
 if not (kb and kb:IsShown()) then return fails, report end
-Check("the box names Open Catch", Plain(kb.head:GetText()) == L["Open Catch"], kb.head:GetText())
+Check("the box names Open Catch", Plain(kb.head:GetText()) == L["Open Catches"], kb.head:GetText())
 Check("no Space button for a binding", not kb.space:IsShown())
 Check("the box: Now Not Set", Plain(kb.now:GetText()) == L["Now: %s"]:format(L["Not Set"]), kb.now:GetText())
 Check("no Clear with no key", not kb.clear:IsShown())
@@ -111,16 +111,16 @@ Press(kb, "F")
 Check("F: the box closes", not kb:IsShown())
 Check("F: Open Catch bound to F", FAKE_BINDINGS[OPEN] == "F" and BIND.F == OPEN, tostring(FAKE_BINDINGS[OPEN]))
 Check("F: the bindings saved", saved >= 1, saved)
-Check("F: said in the chat", Said(L["%s: %s"]:format(L["Open Catch"], "F")) == 1, table.concat(chat, " / "))
+Check("F: said in the chat", Said(L["%s: %s"]:format(L["Open Catches"], "F")) == 1, table.concat(chat, " / "))
 if standalone then
-	openRow = Row(L["Open Catch"], "openPrompt")
+	openRow = Row(L["Open Catches"], "sound")
 	Check("F: the row reads F", RowText(openRow) == "F", RowText(openRow))
 end
 
 -- A key another action has: taken, and the chat names it.
 BIND.G, FAKE_BINDINGS.JUMP = "JUMP", "G"
 chat = {}
-kb = Open(BAIT, L["Apply Bait"], standalone and Row(L["Apply Bait"], "baitToUse") or nil)
+kb = Open(BAIT, L["Apply Bait"], standalone and Row(L["Apply Bait"], "sound") or nil)
 Check("Apply Bait: the box names it", Plain(kb.head:GetText()) == L["Apply Bait"], kb.head:GetText())
 Press(kb, "G")
 Check("taken: Apply Bait bound to G", FAKE_BINDINGS[BAIT] == "G" and BIND.G == BAIT, tostring(FAKE_BINDINGS[BAIT]))
@@ -138,22 +138,22 @@ Check("Shift-H: the chord bound", FAKE_BINDINGS[BAIT] == "SHIFT-H" and not kb:Is
 Check("Shift-H: G let go", BIND.G == nil)
 
 -- Clear unbinds.
-kb = Open(OPEN, L["Open Catch"])
+kb = Open(OPEN, L["Open Catches"])
 Check("bound: Clear shows", kb.clear:IsShown())
 chat = {}
 kb.clear:Click("LeftButton")
 RunTimers(1)
 Check("Clear: Open Catch unbound", FAKE_BINDINGS[OPEN] == nil and BIND.F == nil, tostring(FAKE_BINDINGS[OPEN]))
-Check("Clear: said Not Set", Said(L["%s: %s"]:format(L["Open Catch"], L["Not Set"])) == 1, table.concat(chat, " / "))
+Check("Clear: said Not Set", Said(L["%s: %s"]:format(L["Open Catches"], L["Not Set"])) == 1, table.concat(chat, " / "))
 Check("Clear: the box closes", not kb:IsShown())
 if standalone then
-	openRow = Row(L["Open Catch"], "openPrompt")
+	openRow = Row(L["Open Catches"], "sound")
 	Check("Clear: the row reads Not Set", RowText(openRow) == L["Not Set"], RowText(openRow))
 end
 
 -- A key bound in the game's Key Bindings window: the open page follows (UPDATE_BINDINGS).
 if standalone then
-	openRow = Row(L["Open Catch"], "openPrompt")
+	openRow = Row(L["Open Catches"], "sound")
 	FAKE_BINDINGS[OPEN] = "K"
 	Fire("UPDATE_BINDINGS")
 	RunTimers(1)
@@ -167,7 +167,7 @@ end
 -- In a fight: the box doesn't open, said once.
 InCombatLockdown = function() return true end
 chat = {}
-kb = Open(OPEN, L["Open Catch"], standalone and openRow or nil)
+kb = Open(OPEN, L["Open Catches"], standalone and openRow or nil)
 Check("fight: no key box", not kb:IsShown())
 Check("fight: said once", Said(L["Keys can't be set in a fight."]) == 1, table.concat(chat, " / "))
 InCombatLockdown = old.InCombatLockdown
@@ -175,10 +175,10 @@ InCombatLockdown = old.InCombatLockdown
 -- Open Catch grayed while Open Catches and Clams is off.
 if standalone then
 	SetOpt("openCatches", false)
-	openRow = Row(L["Open Catch"], "openPrompt")
+	openRow = Row(L["Open Catches"], "sound")
 	Check("Open Catches and Clams off: Open Catch grayed", openRow and openRow:GetAlpha() < 1, openRow and openRow:GetAlpha())
 	SetOpt("openCatches", true)
-	openRow = Row(L["Open Catch"], "openPrompt")
+	openRow = Row(L["Open Catches"], "sound")
 	Check("Open Catches and Clams on: Open Catch live", openRow and openRow:GetAlpha() == 1, openRow and openRow:GetAlpha())
 	if G.CloseOptions then G.CloseOptions() end
 	RunTimers(2)
@@ -187,7 +187,7 @@ end
 -- Set Fishing Key: the same box, for the fishing key again.
 F.SetKey()
 RunTimers(0.5)
-Check("Set Fishing Key: the box names the fishing key", kb:IsShown() and Plain(kb.head:GetText()) == L["Fishing Key"], kb.head:GetText())
+Check("Set Fishing Key: the box names the fishing key", kb:IsShown() and Plain(kb.head:GetText()) == L["Cast and Hook"], kb.head:GetText())
 Check("Set Fishing Key: Space is there", kb.space:IsShown())
 kb:GetScript("OnKeyDown")(kb, "ESCAPE")
 RunTimers(0.5)

@@ -9,6 +9,12 @@
 - Fade the UI: the world map, the game menu, the character window and vendors, trainers, bankers, mailboxes and flight masters now show while the UI is faded; the UI comes back while one is open and fades again once it closes.
 - Logout: the sound, soft interact and auto loot settings go back as the game logs out in Fishing Mode (also for another account or a profile swap), and are set again at the next login.
 - Weapons: a fight that starts while the fishing pole is still going on puts the weapons back on once it ends, even when the pole landed during the fight.
+- Options: two pages. Fishing holds the basics and the four keys (Cast and Hook, Apply Bait, Open Catches, Start or Stop Fishing, each set in the same key box); More holds the rest. No setting changed or reset.
+- Names: Equip Fishing Pole, Re-Equip Weapons, Turn On With a Pole Equipped, Fade the UI, Open Catches (one name for the clam and chest opener), Caught, Fishing Maxed.
+- Bait and food picks: Reapply When It Runs Out and Eat When Well Fed Ends are switches in the picks (right-click a bait or the Food button); shift-right-click no longer turns them on or off.
+- Menu: one top row ("Fishing 135 / 150 ›" and the close button); the bait's time counts down under the bait on; the cast button names its key ("Space · Cast").
+- Hook Without Clicking the Bobber off: the fishing key is left alone while the line is out; click the bobber to hook.
+- Welcome: one line with the fishing key; the tour runs only from Start Tour or Retake Tour, one step per part of the menu.
 
 ## 1.13.2
 - Updates: new Wait for Two Players switch (off by default). On, the newer-version notice waits until two different players have the newer version, so one player's test build never sets it off.

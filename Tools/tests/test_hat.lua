@@ -15,7 +15,7 @@
 --    neither passive hat can;
 --  * Wear Fishing Hat turned on in Fishing Mode: the hat goes on at once; off: the replaced head
 --    item comes back at once; in a fight, nothing changes on the head until it ends;
---  * standalone: the Wear Fishing Hat row shows on the Fishing page (on Daylight UI: test_hat_dui.lua).
+--  * standalone: the Wear Fishing Hat row shows on its page (on Daylight UI: test_hat_dui.lua).
 -- Returns failures, report.
 local fails, report = {}, {}
 local function Check(name, ok, detail)
@@ -221,10 +221,10 @@ local G = NS.Guide
 if MODE ~= "standalone" then
 	Note("options row: on the real Daylight UI (test_hat_dui.lua)")
 elseif G and G.OpenOption and G.OptionRow then
-	G.OpenOption("fishing", "wearHat")
+	G.OpenOption("more", "wearHat")
 	RunTimers(2)
 	local r = G.OptionRow("wearHat", L["Wear Fishing Hat"])
-	Check("Wear Fishing Hat: a shown row on the Fishing page", r ~= nil and r:IsVisible())
+	Check("Wear Fishing Hat: a shown row on its page", r ~= nil and r:IsVisible())
 	if G.CloseOptions then G.CloseOptions() end
 	RunTimers(2)
 else

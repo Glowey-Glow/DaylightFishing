@@ -79,9 +79,11 @@ Check("at Fishing 100 the best is the Fish Attractor", best and best.itemID == 6
 macro = key and key:GetAttribute("macrotext")
 Check("Apply Bait uses the Fish Attractor at 100", type(macro) == "string" and macro:find("item:6533", 1, true) ~= nil, macro)
 
--- The bait's time left, from C_PaperDollInfo (290 s: "Bait: 5 min").
-local lure = menu and menu.lure and menu.lure:GetText()
-Check("bait time shows without GetWeaponEnchantInfo", lure == "Bait: 5 min", lure)
+-- The bait's time left, from C_PaperDollInfo (290 s), counted down by the game under the chosen bait
+-- (menu.lure: a Cooldown's own numbers, "4:50").
+local lure = menu and menu.lure
+local left = lure and lure.ends and (lure.ends - GetTime()) or nil
+Check("bait time shows without GetWeaponEnchantInfo", lure and lure:IsShown() and left and math.abs(left - 290) < 2, left)
 
 F.Preview("test_baits", false)
 F.Toggle(false)

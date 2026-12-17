@@ -1,6 +1,6 @@
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
--- Wear Fishing Hat and Auto Reapply on Daylight UI's REAL options window (run.py's check_real_dui): a shown switch row
--- on the Fishing page's Fishing Mode card, with its label; Daylight UI reads it as a toggle, on by
+-- Wear Fishing Hat on Daylight UI's REAL options window (run.py's check_real_dui): a shown switch row
+-- on the More page's Gear card, with its label; Daylight UI reads it as a toggle, on by
 -- default, not hidden, with its hover text.
 local D = DaylightUI
 local ns = NSOF.DaylightFishing
@@ -18,7 +18,7 @@ local function texts(f)
 	return table.concat(t, "|")
 end
 local errBefore = #ERRORS
-Guide.OpenOption("fishing", "wearHat")
+Guide.OpenOption("more", "wearHat")
 Advance(1.5)
 local r = Guide.OptionRow("wearHat")
 check("Wear Fishing Hat: a shown row", r ~= nil and r:IsVisible())
@@ -27,16 +27,6 @@ local info = D.API.SettingInfo("DaylightFishing", "wearHat")
 check("a toggle, not hidden", type(info) == "table" and info.type == "toggle" and not info.hidden, info and info.type)
 check("its hover text", type(info) == "table" and info.desc == L["Puts a fishing hat on with the pole; the replaced one goes back after."], info and info.desc)
 check("on by default", D.API.GetSetting and D.API.GetSetting("DaylightFishing", "wearHat") == true)
--- Auto Reapply, on the Fishing Menu card after Bait to Use.
-Guide.OpenOption("fishing", "autoReapply")
-Advance(1.5)
-r = Guide.OptionRow("autoReapply")
-check("Auto Reapply: a shown row", r ~= nil and r:IsVisible())
-check("Auto Reapply: its label", r ~= nil and texts(r):find(L["Auto Reapply"], 1, true) ~= nil, r and texts(r))
-info = D.API.SettingInfo("DaylightFishing", "autoReapply")
-check("Auto Reapply: a toggle, not hidden, its hover text", type(info) == "table" and info.type == "toggle" and not info.hidden
-	and info.desc == L["When the lure runs out, the next cast press puts the bait back on."], info and info.desc)
-check("Auto Reapply: off by default", D.API.GetSetting("DaylightFishing", "autoReapply") == false)
 D.OptionsPanel.Toggle()
 Advance(1.5)
 local errs = {} for i = errBefore + 1, #ERRORS do errs[#errs + 1] = ERRORS[i]:sub(1, 400) end

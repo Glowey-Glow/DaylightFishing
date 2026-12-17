@@ -230,21 +230,6 @@ desc = F.BaitDesc() or ""
 Check("at Fishing 100: the hover text names no skill", not desc:find("Gray", 1, true) and desc:find(L["Apply Bait"], 1, true) ~= nil, desc)
 GetProfessionInfo = function() return "Fishing", 136245, 60, 150 end
 
--- The row on the options page (standalone: Glowey's own settings window).
-local G = NS.Guide
-if MODE ~= "standalone" then
-	Note("options row: on the real Daylight UI (test_baitpick_dui.lua)")
-elseif G and G.OpenOption and G.OptionRow then
-	G.OpenOption("fishing", "baitToUse")
-	RunTimers(2)
-	local r = G.OptionRow("baitToUse", L["Bait to Use"])
-	Check("Bait to Use: a shown row on the Fishing page", r ~= nil and r:IsVisible())
-	if G.CloseOptions then G.CloseOptions() end
-	RunTimers(2)
-else
-	Check("Guide.OpenOption / OptionRow present", false)
-end
-
 -- Back as it was.
 SetOpt("baitToUse", "auto")
 F.Preview("test_baitpick", false)

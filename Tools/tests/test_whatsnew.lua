@@ -25,8 +25,8 @@ for i, line in ipairs(newest and newest.lines or {}) do
 end
 local L0 = ns.L
 local joined = table.concat(newest and newest.lines or {}, " ")
-for _, word in ipairs({ L0["Open Catches and Clams"], L0["Bait to Use"], L0["Auto Reapply"], L0["Auto Eat"], L0["Wear Fishing Hat"],
-		L0["Open Catch"], L0["Apply Bait"] }) do
+for _, word in ipairs({ L0["Open Catches"], L0["Bait to Use"], L0["Auto Reapply"], L0["Auto Eat"], L0["Wear Fishing Hat"],
+		L0["Apply Bait"] }) do
 	Check("1.13.0 names " .. word, joined:find(word, 1, true) ~= nil)
 end
 Check("then 1.12.0", news[2] and news[2].version == "1.12.0", news[2] and news[2].version)

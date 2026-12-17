@@ -52,7 +52,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 HARNESS = os.environ.get("GLOWEY_HARNESS", r"E:\daylight\standalone-harness")
 LOCALES = ["deDE", "esES", "frFR", "koKR", "ruRU", "zhCN"]
-OWN = ["FishingGuide.lua", "Food.lua", "Core.lua", "Safety.lua", "Open.lua", "Clashes.lua"]
+OWN = ["FishingGuide.lua", "Food.lua", "Core.lua", "Safety.lua", "Open.lua", "Clashes.lua", "Options.lua"]
 
 
 def text(p):
@@ -294,7 +294,7 @@ def check_real_dui():
     if loaderr:
         return ["real Daylight UI: files failed to load: " + "; ".join(loaderr)]
     out = []
-    for test, label in (("test_whatsnew_dui.lua", "tour"), ("test_open_dui.lua", "open"), ("test_baitpick_dui.lua", "bait to use"), ("test_sound_dui.lua", "sound"), ("test_hat_dui.lua", "wear fishing hat, auto reapply"), ("test_food_dui.lua", "food"),
+    for test, label in (("test_whatsnew_dui.lua", "tour"), ("test_open_dui.lua", "open"), ("test_sound_dui.lua", "sound"), ("test_hat_dui.lua", "wear fishing hat"), ("test_options_dui.lua", "options pages"),
                         ("test_keys_dui.lua", "key rows")):
         report = str(comp(text(os.path.join(HERE, test)), "@" + test)())
         lines = report.splitlines()
@@ -370,10 +370,11 @@ def check_hat_reload(mode):
     return fails
 
 
-# The skill row on the fishing menu (Core.lua UpdateSkill): "Fishing Skill" (or "Maximum Fishing
-# Trained") and its chevron on the left, "300 / 300 (400)" on the right (the widest the numbers get),
-# tiny text (Style.lua SIZE.tiny = 10) in the fonts check_fit uses. The menu is at least WIDTH 300:
-# the left label from PAD 10, the chevron 4 + 8 px after it, the right text ending at 300 - 10 - 20.
+# The skill row on the fishing menu (Core.lua UpdateSkill): one row, "Fishing  300 / 300 (400)" (or
+# "Fishing Maxed  300 / 300 (400)", the widest the numbers get) and its chevron (4 + 8 px) from PAD 10,
+# the close X at the right (Core.lua menu.close: 14 px at -8, its button 26 px from the edge: the
+# skill button stops there). Tiny text (Style.lua SIZE.tiny = 10) in the fonts check_fit uses; the
+# menu is at least WIDTH 300.
 def check_skill_fit():
     try:
         from PIL import ImageFont
@@ -389,19 +390,29 @@ def check_skill_fit():
             print("skill row [fit]: SKIP (no font %s)" % f)
             return []
     fails, tightest = [], (999, "")
-    room = 300 - 10 - 20 - 10
+    room = 300 - 10 - 26
     for loc in ["enUS"] + LOCALES:
         have = {} if loc == "enUS" else dict(LINE.findall(text(os.path.join(REPO, "Locales", loc + ".lua"))))
         font = ImageFont.truetype(fonts.get(loc, fonts["latin"]), 10)
-        right = font.getlength("300 / 300 (400)")
-        for k in ("Fishing Skill", "Maximum Fishing Trained"):
-            left = font.getlength(have.get(k, k)) + 4 + 8
-            spare = room - left - right
-            tightest = min(tightest, (spare, "%s %a" % (loc, have.get(k, k))))
+        for k in ("Fishing", "Fishing Maxed"):
+            word = have.get(k, k) + "  300 / 300 (400)"
+            spare = room - font.getlength(word) - 4 - 8
+            tightest = min(tightest, (spare, "%s %a" % (loc, word)))
             if spare < 8:
-                fails.append("skill row %s: %a and the numbers leave %.0f px" % (loc, have.get(k, k), spare))
+                fails.append("skill row %s: %a leaves %.0f px" % (loc, word, spare))
     print("skill row [fit]: %d languages, tightest %.0f px spare (%s), %d too tight" % (len(LOCALES) + 1, tightest[0], tightest[1], len(fails)))
     return fails
+
+
+# Labels in the first person (UX-15): no row label, button or binding name says My, I or Your, in
+# English. Read from the label fields of the options pages (Options.lua) and the binding names.
+def check_words():
+    import re as _re
+    src = text(os.path.join(REPO, "Options.lua")) + text(os.path.join(REPO, "Core.lua")) + text(os.path.join(REPO, "Open.lua"))
+    found = _re.findall(r'(?:label\s*=\s*|BINDING_NAME_[^=]*=\s*)L\["([^"]+)"\]', src)
+    bad = [w for w in found if _re.search(r"\b(My|I|Your|Me)\b", w)]
+    print("labels [words]: %d labels, %d in the first person%s" % (len(found), len(bad), (": " + ", ".join(bad)) if bad else ""))
+    return ["label in the first person: %r" % w for w in bad]
 
 
 # test_safety.lua's start: Mastercraft's old switch still in the plugin's settings file (as in the
@@ -419,6 +430,7 @@ def main():
     fails = check_locales()
     fails += check_fit()
     fails += check_skill_fit()
+    fails += check_words()
     for mode in ("standalone", "dui"):
         fails += check_tour(mode)
         fails += check_tour(mode, "test_input.lua", "input")
@@ -437,6 +449,7 @@ def main():
         fails += check_tour(mode, "test_correct_noskill.lua", "no fishing learned", "hat_world.lua")
         fails += check_tour(mode, "test_safety.lua", "safety", "hat_world.lua", SAFETY_SAVED)
         fails += check_tour(mode, "test_correct_npc.lua", "game windows while faded", "hat_world.lua")
+        fails += check_tour(mode, "test_options.lua", "options and menu", "hat_world.lua")
     fails += check_real_dui()
     for f in fails:
         print("FAIL", f)

@@ -1,7 +1,7 @@
 -- luacheck: ignore 111 112 113 121 122 131 142 143 (the game stand-in's globals, set and read here)
 -- The 1.12.0 What's New tour (FishingGuide.lua) on Daylight UI's REAL options code (run.py's
 -- check_real_dui: the installed Daylight UI, stand_in.lua, then this addon): the options steps
--- (Buttons Show the State: autoMode's page, the Turn Fishing Mode On or Off and Set Fishing Key
+-- (Buttons Show the State: autoMode's page, the Start Fishing and Cast and Hook
 -- rows; Fishing Menu Settings: Move the Menu and the catchPopup row) open the Fishing page, light
 -- shown rows, and the options close after them; the engine walks the tour from What's New; with
 -- Daylight UI's motion on (a closing window fades, here it never ends) the options stay closed after
@@ -78,8 +78,8 @@ local function texts(f)
 	return table.concat(t, "|")
 end
 -- (Read after close(): the window is hidden, so by the rows' own texts.)
-check("step 4's rows are Turn Fishing Mode On or Off and Set Fishing Key", type(rows4) == "table"
-	and texts(rows4[1]):find(L["Turn Fishing Mode On or Off"], 1, true) == 1 and texts(rows4[2]):find(L["Set Fishing Key"], 1, true) == 1,
+check("step 4's rows are Start Fishing and Cast and Hook", type(rows4) == "table"
+	and texts(rows4[1]):find(L["Start Fishing"], 1, true) == 1 and texts(rows4[2]):find(L["Cast and Hook"], 1, true) == 1,
 	type(rows4) == "table" and (texts(rows4[1]) .. " // " .. texts(rows4[2])))
 -- Step 4 then 5: the options stay open from one to the next.
 byTitle[L["Buttons Show the State"]].open()
