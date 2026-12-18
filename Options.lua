@@ -160,8 +160,9 @@ local Options = { pages = { fishing, more } }
 ns.Options = Options
 
 pcall(function()
-	-- (With Daylight UI and another of Glowey's plugins on, its pages go under one "Glowey's" entry
-	-- on the options rail: Hub.lua.)
+	-- (With a Daylight UI older than 3.0.1 and another of Glowey's plugins on, its pages go under one
+	-- "Glowey's" entry on the options rail; 3.0.1 and later keep its own "Glowey's Fishing" entry:
+	-- Hub.lua MINOR 6.)
 	local spec = { addon = ADDON, dui = DUI,
 		plugin = {
 			title = "Glowey's Fishing",

@@ -1,5 +1,12 @@
 # Glowey's Fishing
 
+## Unreleased
+- Settings on Daylight UI 3.0.1 and later: all of Fishing's pages show again in its own Plugins entry, Glowey's Fishing, also with other Glowey's addons installed (shared code: GloweyLib 1.7.0).
+- Tour: the Settings step names that entry (Plugins > Glowey's Fishing), read from Daylight UI's options as the step is drawn.
+- Mastercraft notice: now says only "Mastercraft will not be supported."
+- Newer Version Alert: new message format; releases before this one no longer exchange version news with it.
+- License: Glowey's Fishing is a standalone addon that integrates with Daylight UI when installed (it no longer says Daylight UI is needed); current name, American spelling.
+
 ## 1.14.1
 - Fishing menu: the bottom row has room of its own below the Cast and Weapon Swap labels, and the catches-here icons stand alone (the words Here and Few Records moved to their hover).
 - Fishing menu: with Classic Zone Skill on, the top row shows the zone's skill (Zone 75) in the gathering colors against Fishing with its bonus: red under it, then orange, yellow at +25, green at +50, gray at +100. Hovering the skill row says the same.

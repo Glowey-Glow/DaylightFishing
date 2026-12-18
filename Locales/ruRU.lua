@@ -162,7 +162,6 @@ L["Help"] = "Справка"
 L["Next"] = "Далее"
 L["Okay"] = "ОК"
 L["One Key"] = "Одна клавиша"
-L["Plugins > Fishing"] = "Плагины > Рыбалка"
 L["Retake Tour"] = "Повторить тур"
 L["Revert"] = "Вернуть"
 L["Settings"] = "Настройки"
@@ -251,7 +250,6 @@ L["Its settings, a page each."] = "Его настройки, по страни�
 L["Open"] = "Открыть"
 
 -- Pilot: one name for each thing, plainer settings, the key bindings, the tour's key points
-L["Plugins > Glowey's > Fishing"] = "Плагины > Glowey's > Рыбалка"
 L["/fish or equip a pole."] = "/fish или наденьте удочку."
 L["Status"] = "Состояние"
 L["Bait on the Pole"] = "Наживка на удочке"

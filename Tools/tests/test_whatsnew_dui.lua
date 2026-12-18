@@ -161,6 +161,19 @@ D.OptionsPanel.Toggle()
 D.Motion.On = function() return false end
 Advance(0.5)
 
+-- The Fishing tour's Settings step names the way to the settings as the rail draws it: under
+-- "Plugins", the section's own label (Daylight UI 3.0.1 and later: the RegisterPlugin title, each
+-- plugin in its own section). Before 2026-12-17 it said "Plugins > Fishing", a label the rail never shows.
+do
+	local settings
+	for _, s in ipairs(ns.FishingTour.steps) do if s.title == L["Settings"] then settings = s end end
+	local okK, key = pcall(settings.key)
+	local rail = D.OptionsNav.LabelOf("DaylightFishing.fishing")
+	local want = string.format(L["Find them in Daylight UI's options: %s."], "Plugins > " .. tostring(rail))
+	check("Settings step: the rail's own label (" .. tostring(rail) .. ")", okK and key == want and rail == "Glowey's Fishing",
+		tostring(key))
+end
+
 local errs = {} for i = 1, #ERRORS do errs[#errs + 1] = ERRORS[i]:sub(1, 400) end
 return table.concat(out, "\n") .. string.format("\n%s: %d checks, %d failed%s\nother errors: %d\n%s",
 	#fails == 0 and "PASS" or "FAIL", checks, #fails, #fails > 0 and (" (" .. table.concat(fails, "; ") .. ")") or "", #errs, table.concat(errs, "\n--\n"))

@@ -58,6 +58,8 @@
    Data) from the real DaylightRecipes_GatherData files (ItemTree rows never), Classic Zone Skill, Next
    Rank, the credit, controller start, the tour's steps, the screen's height; its fit (check_guide_fit);
    on the real Daylight UI (test_waters_dui.lua): the More rows and the panel opened from the strip.
+15. Make a Macro (test_macro.lua), standalone and on the fake Daylight UI: one macro, made then edited,
+   also with no GetMacroIndexByName (found through GetMacroInfo, account and character slots).
 Exit code 0: all green.
 """
 import io, os, re, sys
@@ -667,6 +669,7 @@ def main():
         fails += check_tour(mode, "test_reapply.lua", "auto reapply", "hat_world.lua")
         fails += check_tour(mode, "test_food.lua", "food", "hat_world.lua")
         fails += check_tour(mode, "test_keys.lua", "key rows")
+        fails += check_tour(mode, "test_macro.lua", "make a macro")
         fails += check_tour(mode, "test_correct_noskill.lua", "no fishing learned", "hat_world.lua")
         fails += check_tour(mode, "test_safety.lua", "safety", "hat_world.lua", SAFETY_SAVED)
         fails += check_tour(mode, "test_correct_npc.lua", "game windows while faded", "hat_world.lua")

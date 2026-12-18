@@ -1,4 +1,4 @@
-Daylight Fishing bundles these unmodified upstream libraries. Their authors keep ownership and their own terms apply.
+Glowey's Fishing bundles these unmodified upstream libraries. Their authors keep ownership and their own terms apply.
 
 CallbackHandler-1.0: Ace3-style BSD license below.
 https://www.wowace.com/project/15552/license

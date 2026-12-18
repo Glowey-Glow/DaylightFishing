@@ -2269,20 +2269,39 @@ local function MacroIcon()
 	return "Trade_Fishing"
 end
 
+-- The macro's slot by its name, or 0. GetMacroIndexByName has no entry in Forever's API docs and
+-- no Blizzard use (audit REVIEW-B-3): without it, the account slots (1..n) and the character slots
+-- (after MAX_ACCOUNT_MACROS) are read with GetMacroInfo, the way Blizzard_MacroUI numbers them
+-- (blizzard_macroui.lua:262 GetMacroDataIndex = macroBase + index; :173 macroBase = MAX_ACCOUNT_MACROS).
+function Fishing.MacroSlot(name, maxAccount)
+	if type(GetMacroIndexByName) == "function" then
+		return GetMacroIndexByName(name) or 0
+	end
+	if type(GetMacroInfo) ~= "function" then return 0 end
+	local account, perChar = GetNumMacros()
+	for i = 1, account or 0 do
+		if GetMacroInfo(i) == name then return i end
+	end
+	for i = 1, perChar or 0 do
+		if GetMacroInfo(maxAccount + i) == name then return maxAccount + i end
+	end
+	return 0
+end
+
 function Fishing.MakeMacro()
 	if InCombatLockdown() then
 		Print(L["Macros can't be made in a fight."])
 		return
 	end
 	local icon = MacroIcon()
-	local index = GetMacroIndexByName(MACRO_NAME)
+	local consts = type(Constants) == "table" and type(Constants.MacroConsts) == "table" and Constants.MacroConsts or {}
+	local index = Fishing.MacroSlot(MACRO_NAME, consts.MAX_ACCOUNT_MACROS or 120)
 	local made = false
 	if index and index > 0 then
 		EditMacro(index, MACRO_NAME, icon, MACRO_BODY)
 	else
 		local account, perChar = GetNumMacros()
 		-- (Constants.MacroConsts: 120 account, 30 per character, MacroConstantsDocumentation.lua.)
-		local consts = type(Constants) == "table" and type(Constants.MacroConsts) == "table" and Constants.MacroConsts or {}
 		local maxAccount = consts.MAX_ACCOUNT_MACROS or 120
 		local maxChar = consts.MAX_CHARACTER_MACROS or 30
 		if (account or 0) < maxAccount then

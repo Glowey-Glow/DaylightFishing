@@ -2,7 +2,7 @@
 -- so its options can show the Help card; everything of Core.lua's is looked up when it's needed,
 -- through the DaylightFishing table.
 -- luacheck: read globals UnitChannelInfo
-local _, ns = ...
+local ADDON, ns = ...
 local Guide = ns.Guide
 if not Guide then return end
 local L = ns.L
@@ -236,12 +236,14 @@ ns.GuideSpec = {
 }
 Guide.Setup(ns.GuideSpec)
 
--- Where the settings are in Daylight UI's options: with two or more of Glowey's plugins, their pages
--- fold under one "Glowey's" entry on the rail (GloweyLib Hub.lua), else "Fishing" is its own entry.
+-- Where the settings are in Daylight UI's options, asked when the text is drawn: GloweyLib Hub's Path
+-- gives the rail's own words ("Plugins > Glowey's Fishing" on Daylight UI 3.0.1 and later, where each
+-- plugin has its own section under its title; "Plugins > Glowey's > Fishing" while an older one folds
+-- Glowey's plugins), nil without Daylight UI (then Glowey's own window: /glowey).
 local function SettingsPath()
 	local Hub = ns.Hub
-	if Hub and Hub.Active and Hub.Active(ns.DUI) then return L["Plugins > Glowey's > Fishing"] end
-	return L["Plugins > Fishing"]
+	local path = Hub and Hub.Path and Hub.Path(ADDON)
+	return type(path) == "string" and path ~= "" and path or nil
 end
 
 -- Each step's "key": the one thing to do or remember, drawn under the text in its own band
@@ -354,10 +356,9 @@ ns.FishingTour = {
 			Pop(L["Fishing"]), Pop(L["More"]), Pop(L["Retake Tour"]))
 	  end,
 	  key = function()
-		if ns.standalone then
-			return string.format(L["Find them in Glowey's settings: %s."], "/glowey")
-		end
-		return string.format(L["Find them in Daylight UI's options: %s."], SettingsPath())
+		local path = not ns.standalone and SettingsPath()
+		if path then return string.format(L["Find them in Daylight UI's options: %s."], path) end
+		return string.format(L["Find them in Glowey's settings: %s."], "/glowey")
 	  end },
 } }
 Guide.AddTour("fishing", ns.FishingTour)

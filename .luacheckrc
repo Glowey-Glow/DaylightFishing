@@ -57,6 +57,7 @@ read_globals = {
 	"GetLootSlotLink",
 	"GetLootSlotType",
 	"GetMacroIndexByName",
+	"GetMacroInfo",
 	"GetNumLootItems",
 	"GetNumMacros",
 	"GetNumSkillLines",
