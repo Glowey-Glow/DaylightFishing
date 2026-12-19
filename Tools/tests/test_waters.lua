@@ -280,14 +280,19 @@ if gatherFile then
 	exportFile:close()
 	local loads = 0
 	C_AddOns.DoesAddOnExist = function(name) return name == "DaylightRecipes_GatherData" end
+	-- (A load that fails with no answer from the game is tried again; after that, loaded once.)
+	local failed = false
 	C_AddOns.LoadAddOn = function(name)
 		if name ~= "DaylightRecipes_GatherData" then return false, "MISSING" end
+		if not failed then failed = true error("not now") end
 		loads = loads + 1
 		local gns = {}
 		assert(loadstring(gather))(name, gns)
 		assert(loadstring(export))(name, gns)
 		return true
 	end
+	G.Draw()
+	Check("J: the first load failed with no answer", failed and loads == 0, loads)
 	G.Draw()
 	local pools = {}
 	for _, r in ipairs(panel.pools) do if r:IsShown() then pools[#pools + 1] = r.id end end

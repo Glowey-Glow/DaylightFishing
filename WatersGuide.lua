@@ -43,19 +43,21 @@ local function Plain(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", "")
 -- Classic data (Glowey's Recipes' gathering data, read only when it is installed)
 -- ---------------------------------------------------------------------------------------------
 
-local classicTried = false
+local classicTries = 0
 -- Its tables, loaded when the addon is there (C_AddOns.DoesAddOnExist / LoadAddOn,
--- AddOnsDocumentation.lua; a load is tried once, out of a fight: a disabled one answers "DISABLED"
--- and stays so); nil without it.
+-- AddOnsDocumentation.lua), out of a fight; nil without it. A load the game answers, loaded or with a
+-- reason ("DISABLED" stays so), is the only one; one that errors or gives no reason is tried
+-- MAX_TRIES times in all.
+local MAX_TRIES = 3
 function Guide.Classic()
 	local g = rawget(_G, "DaylightRecipesGatherData")
-	if g == nil and not classicTried and not InCombatLockdown() then
+	if g == nil and classicTries < MAX_TRIES and not InCombatLockdown() then
 		local A = rawget(_G, "C_AddOns")
 		if type(A) == "table" and type(A.DoesAddOnExist) == "function" and type(A.LoadAddOn) == "function" then
 			local ok, exists = pcall(A.DoesAddOnExist, GATHER)
 			if ok and exists then
-				classicTried = true
-				pcall(A.LoadAddOn, GATHER)
+				local ran, loaded, reason = pcall(A.LoadAddOn, GATHER)
+				classicTries = (ran and (loaded or reason)) and MAX_TRIES or classicTries + 1
 			end
 		end
 		g = rawget(_G, "DaylightRecipesGatherData")

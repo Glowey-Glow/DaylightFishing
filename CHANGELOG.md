@@ -6,6 +6,7 @@
 - Mastercraft notice: now says only "Mastercraft will not be supported."
 - Newer Version Alert: new message format; releases before this one no longer exchange version news with it.
 - License: Glowey's Fishing is a standalone addon that integrates with Daylight UI when installed (it no longer says Daylight UI is needed); current name, American spelling.
+- Fishing Guide: Classic data from Glowey's Recipes is tried again when its first load fails without a reason.
 
 ## 1.14.1
 - Fishing menu: the bottom row has room of its own below the Cast and Weapon Swap labels, and the catches-here icons stand alone (the words Here and Few Records moved to their hover).
