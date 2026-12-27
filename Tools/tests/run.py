@@ -660,6 +660,7 @@ def main():
         fails += check_tour(mode, "test_baits.lua", "baits")
         fails += check_tour(mode, "test_hooks.lua", "hooks")
         fails += check_tour(mode, "test_open.lua", "open")
+        fails += check_tour(mode, "test_clash_open.lua", "open button overlap")
         fails += check_tour(mode, "test_baitpick.lua", "bait to use")
         fails += check_tour(mode, "test_sound.lua", "sound")
         fails += check_tour(mode, "test_hat.lua", "wear fishing hat", "hat_world.lua")

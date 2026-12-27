@@ -6,10 +6,12 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.14.1
-- **Zone skill on the menu:** with Classic Zone Skill on, the menu's top row shows the zone's skill, colored against your Fishing (bonus included): red, orange, yellow, green, gray.
-- **Fishing Guide:** the Classic Data line's number takes the same color.
-- **Cleaner bottom row:** the catch icons stand alone, clear of the Cast and Weapon Swap labels; Few Records moved to their hover.
+## New in 1.14.2
+- **Settings Pages:** on Daylight UI 3.0.1 and later, all of Fishing's pages show again under Plugins > Glowey's Fishing, also with other Glowey's addons installed.
+- **Tours:** Start Tour or Retake Tour, pressed in a fight or behind another guide, starts the tour afterward, for ten minutes at most.
+- **Open Settings:** without Daylight UI, the button on Fishing's page in the game's options no longer gives "action blocked" in a fight.
+- **Fishing Guide:** Classic data from Glowey's Recipes is tried again when its first load fails without a reason.
+- **Overlaps With Other Addons:** the Open Catches key is listed too when another addon takes it over.
 
 ## Turn on Fishing Mode
 - click the **Fishing Mode** data text (on Daylight UI's data bars, or any data broker display);
