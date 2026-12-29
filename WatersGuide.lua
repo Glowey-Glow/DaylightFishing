@@ -135,7 +135,7 @@ function Guide.DiffRGB(d)
 end
 -- The number in its color, against the skill now (nil: no Fishing, the number plain).
 function Guide.Colored(need)
-	local rank, _, mod = P.Skill()
+	local rank, _, mod = P.ShownSkill()
 	if type(rank) ~= "number" then return tostring(need) end
 	return ("|c%s%d|r"):format(Hex(Guide.DiffRGB(Guide.Difficulty(rank + (mod or 0), need))), need)
 end
@@ -149,20 +149,20 @@ end
 -- Classic data for the zone; empty otherwise). Drawn with the Here strip (zone, skill, setting) and
 -- the skill row (Core.lua UpdateSkill: the bonus).
 local function ZoneNeed()
-	local zone = Waters.Zone()
+	local zone = Waters.Shown()
 	return P.Get("classicSkill") == true and zone and Guide.ClassicSkill(zone) or nil
 end
 -- The skill row's hover line: the Classic line, colored; nil when the menu shows no zone skill.
 function Waters.ZoneLine()
 	local need = ZoneNeed()
-	if not need or type((P.Skill())) ~= "number" then return nil end
+	if not need or type((P.ShownSkill())) ~= "number" then return nil end
 	return Guide.ClassicLine(need)
 end
 function Waters.MenuZone(menu)
 	local t = menu and menu.skillMax
 	if not t then return end
 	local need = ZoneNeed()
-	if not need or type((P.Skill())) ~= "number" then
+	if not need or type((P.ShownSkill())) ~= "number" then
 		t:SetText("")
 		return
 	end
@@ -287,13 +287,13 @@ local function ZoneEnter(self)
 	ns.Host.TipLines(self, function(t)
 		t.Line(ZoneName(e.zone) or tostring(e.zone), "TITLE")
 		t.Line(L["Quests Level %d-%d"]:format(e.lo, e.hi), "TEXT")
-		t.Line(L["Click: waypoint"], "LABEL")
+		if panel.sample then t.Line(L["Sample"], "VALUE") else t.Line(L["Click: waypoint"], "LABEL") end
 	end, "ANCHOR_RIGHT")
 end
 
 local function ZoneClick(self)
 	local e = self.entry
-	if not (e and P.Waypoint) then return end
+	if panel.sample or not (e and P.Waypoint) then return end
 	local w = e.w or { 50, 50 }
 	P.Waypoint(ZoneName(e.zone) or tostring(e.zone), { map = e.zone, x = w[1], y = w[2], zone = ZoneName(e.zone) or "", onMap = true })
 end
@@ -395,11 +395,13 @@ local function Build()
 		hl:SetColorTexture(1, 1, 1, 0.06)
 	end
 	panel.rank:SetScript("OnEnter", function(self)
-		ns.Host.Tip(self, L["Next Rank"], nil, L["Click: where to go"], "ANCHOR_RIGHT")
+		ns.Host.Tip(self, L["Next Rank"], panel.sample and L["Sample"] or nil,
+			not panel.sample and L["Click: where to go"] or nil, "ANCHOR_RIGHT")
 	end)
 	panel.rank:SetScript("OnLeave", Leave)
 	panel.rank:SetScript("OnClick", function()
 		GameTooltip:Hide()
+		if panel.sample then return end
 		local F = _G.DaylightFishing
 		if F and F.ToggleTrainers then F.ToggleTrainers(true) end
 	end)
@@ -459,13 +461,27 @@ end
 
 function Guide.Draw()
 	if not (panel and panel:IsShown()) then return end
-	local zone = Waters.Zone()
+	-- (In a tour, a sample for what the character has nothing of: the zone's catches, the skill, a level
+	-- with zones. The panel says so by its title, and its rows do nothing. TourSample.lua)
+	local zone, sample = Waters.Shown()
 	local D = Waters.Data()
 	local name = ZoneName(zone) or L["Unknown Zone"]
 	local band = D and D.levels and zone and D.levels[zone]
 	panel.zone:SetText(band and L["%s · Quests Level %d-%d"]:format(name, band[1], band[2]) or name)
-	local rank, _, mod = P.Skill()
+	local rank, _, mod = P.ShownSkill()
 	local level = UnitLevel("player") or 0
+	local list = Guide.ForLevel(zone, level)
+	local sampleLevel
+	if ns.Sample.on then
+		if #list == 0 then
+			sampleLevel, sample = ns.Sample.LEVEL, true
+			level = sampleLevel
+			list = Guide.ForLevel(zone, level)
+		end
+		if P.Skill() == nil then sample = true end
+	end
+	panel.sample = sample or nil
+	panel.title:SetText(sample and L["%s · %s"]:format(L["Fishing Guide"], L["Sample"]) or L["Fishing Guide"])
 	if rank and (mod or 0) > 0 then
 		panel.skill:SetText(L["Fishing %d (+%d) · Level %d"]:format(rank, mod, level))
 	else
@@ -583,7 +599,6 @@ function Guide.Draw()
 	-- For Level
 	panel.levelHead:SetText(L["For Level %d"]:format(level))
 	y = FontAt(panel.levelHead, y, 4)
-	local list = Guide.ForLevel(zone, level)
 	for i, e in ipairs(list) do
 		local row = ZoneRow(i)
 		row.entry = e
@@ -607,7 +622,7 @@ function Guide.Draw()
 	-- Next Rank
 	y = FontAt(panel.rankHead, y - 2, 4)
 	local title, how, ready
-	if P.NextRank then title, how, ready = P.NextRank() end
+	if P.NextRank then title, how, ready = P.NextRank(sampleLevel) end
 	if title then
 		panel.rank.title:SetText(Plain(title))
 		ns.Host.Ink(panel.rank.title, ready and "GOOD" or "VALUE")
@@ -662,13 +677,17 @@ function Waters.BuildMore(strip)
 	ns.Host.Tint(t, "LABEL", nil, true)
 	strip.more = t
 	strip:SetScript("OnMouseUp", function(_, button)
-		if button == "LeftButton" then
+		if button == "LeftButton" and not strip.sample then
 			GameTooltip:Hide()
 			Guide.Toggle()
 		end
 	end)
 	for _, b in ipairs(strip.icons) do
-		b:SetScript("OnClick", function() GameTooltip:Hide() Guide.Toggle() end)
+		b:SetScript("OnClick", function()
+			if strip.sample then return end
+			GameTooltip:Hide()
+			Guide.Toggle()
+		end)
 	end
 end
 function Waters.DrawMore(strip, x)

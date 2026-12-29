@@ -38,6 +38,7 @@ Libs\GloweyLib\Settings.lua
 Libs\GloweyLib\Notices.lua
 Libs\GloweyLib\Clash.lua
 FishingGuide.lua
+TourSample.lua
 Food.lua
 Core.lua
 Safety.lua

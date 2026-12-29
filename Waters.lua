@@ -64,6 +64,19 @@ function Waters.Zone()
 	return Waters.Above(best, MapType("Zone", 3)) or best
 end
 
+-- The zone the menu and the Fishing Guide show, and true for a sample: the player's, or in a tour the
+-- sample's where the zone (or a place without a map) has too few catches for a share
+-- (TourSample.lua). Only for showing: the log's zone is Zone's.
+function Waters.Shown()
+	local zone = Waters.Zone()
+	local S = ns.Sample
+	if S.on then
+		local rec = zone and Waters.Here(zone)
+		if not rec or rec.n < Waters.ENOUGH then return S.ZONE, true end
+	end
+	return zone, false
+end
+
 -- The continent a zone map is on (else its parent map: Zephras Isle hangs from Azeroth).
 function Waters.Continent(map)
 	local c = Waters.Above(map, MapType("Continent", 2))
@@ -269,11 +282,13 @@ local function ItemTip(self)
 	local r, g, b = ns.Host.Color("TEXT")
 	GameTooltip:AddLine(Waters.CountLine(self.rec, self.count), r, g, b, true)
 	if self.rec.from == "log" then GameTooltip:AddLine(L["Logged"], ns.Host.Color("LABEL")) end
+	if strip.sample then ns.Sample.Tip() end
 	GameTooltip:Show()
 end
 
 local function StripTip(self)
 	local L = ns.L
+	if strip.sample then return ns.Host.Tip(self, L["Here"], L["Sample"], nil, "ANCHOR_TOP") end
 	local rec, line = strip.rec
 	if rec and rec.from == "eg" then
 		line = L["%d catches recorded here. Pools included."]:format(rec.n)
@@ -328,8 +343,9 @@ end
 -- The strip drawn for the zone the player is in now. Text, textures and its own width only.
 function Waters.Draw()
 	if not strip then return end
-	local rec = Waters.Here(Waters.Zone())
-	strip.rec = rec
+	local zone, sample = Waters.Shown()
+	local rec = Waters.Here(zone)
+	strip.rec, strip.sample = rec, sample
 	local x = 0
 	strip.label:Hide()
 	local shown = rec and math.min(3, #rec.items) or 0

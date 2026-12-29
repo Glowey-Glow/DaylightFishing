@@ -6,12 +6,10 @@ By Glowey. A standalone addon that **integrates with Daylight UI** when it's ins
 
 ---
 
-## New in 1.14.2
-- **Settings Pages:** on Daylight UI 3.0.1 and later, all of Fishing's pages show again under Plugins > Glowey's Fishing, also with other Glowey's addons installed.
-- **Tours:** Start Tour or Retake Tour, pressed in a fight or behind another guide, starts the tour afterward, for ten minutes at most.
-- **Open Settings:** without Daylight UI, the button on Fishing's page in the game's options no longer gives "action blocked" in a fight.
-- **Fishing Guide:** Classic data from Glowey's Recipes is tried again when its first load fails without a reason.
-- **Overlaps With Other Addons:** the Open Catches key is listed too when another addon takes it over.
+## New in 1.15.0
+- **Tour for Every Character:** what the character doesn't have yet (the skill, bait, food, catches) shows as a marked sample, so every card has something to show.
+- **Tour and Settings:** each card shows the menu, guide or page it talks about, whatever the settings, and everything goes back afterward.
+- **Fishing Menu:** no longer stays up after a fight ends the tour.
 
 ## Turn on Fishing Mode
 - click the **Fishing Mode** data text (on Daylight UI's data bars, or any data broker display);
@@ -46,7 +44,7 @@ Glowey's Fishing speaks German, French, Spanish, Russian, Korean and Simplified 
 ---
 
 ## Settings
-With Daylight UI: its options > **Plugins > Glowey's Fishing**. Without it: the Glowey's Addons window (**/glowey**). Two pages: **Fishing** (the basics and the four keys: Cast and Hook, Apply Bait, Open Catches, Start or Stop Fishing) and **More** (gear, menu, fade, sound, Fishing Guide, Catch Log, controller, look). **Move the Menu** unlocks the fishing menu to drag it. With Daylight UI, window opacity follows Daylight UI's, or set its own there. Help on More has the tours and What's New (with **Start Tour**).
+With Daylight UI: its options > **Plugins > Glowey's Fishing**. Without it: the Glowey's Addons window (**/glowey**). Two pages: **Fishing** (the basics and the four keys: Cast and Hook, Apply Bait, Open Catches, Start or Stop Fishing) and **More** (gear, menu, fade, sound, Fishing Guide, Catch Log, controller, look). **Move the Menu** unlocks the fishing menu to drag it. With Daylight UI, window opacity follows Daylight UI's, or set its own there. Help on More has the tours and What's New.
 
 ---
 

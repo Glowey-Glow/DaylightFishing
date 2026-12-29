@@ -1,5 +1,12 @@
 # Glowey's Fishing
 
+## 1.15.0
+- Tour: what the character doesn't have yet (the Fishing skill, bait, food, catches, weapons to swap back) shows as a sample, marked on the menu, so every card has something to show. Samples can't be used and are never saved.
+- Tour: each card shows the menu, the Fishing Guide or the settings it talks about, whatever the settings, and puts everything back afterward.
+- Tour: after it, the options open again on the page they were on (shared code: GloweyLib 1.7.3).
+- Fixed: the fishing menu no longer stays up after a fight ends the tour.
+- Fixed: showing the menu no longer saves an empty catch session; one starts with its first catch.
+
 ## 1.14.2
 - Settings on Daylight UI 3.0.1 and later: all of Fishing's pages show again in its own Plugins entry, Glowey's Fishing, also with other Glowey's addons installed (shared code: GloweyLib 1.7.0).
 - Tour: the Settings step names that entry (Plugins > Glowey's Fishing), read from Daylight UI's options as the step is drawn.

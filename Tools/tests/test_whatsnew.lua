@@ -2,6 +2,8 @@
 -- when / open / target / close runs without an error, the targets resolve to visible frames, the
 -- when() gates as meant, and the real engine (GloweyLib Guide.lua) walks the tour to its end.
 -- Run by run.py, after the plugin's files have loaded and login has fired. Returns failures, report.
+-- (Frames laid out by their anchors: an options row is lit only inside the settings window's view.)
+REAL_GEOMETRY = true   -- luacheck: ignore 111
 local fails, report = {}, {}
 local function Check(name, ok, detail)
 	if not ok then fails[#fails + 1] = name .. (detail and (": " .. tostring(detail)) or "") end
@@ -15,15 +17,20 @@ Check("guide and plugin loaded", Guide and F and ns.GuideSpec)
 if not (Guide and F and ns.GuideSpec) then return fails, report end
 
 local news = ns.GuideSpec.news
--- The newest: 1.14.1, two lines (the zone skill on the menu, the bottom row).
-local n1141 = news[1]
-Check("newest news is 1.14.1", n1141 and n1141.version == "1.14.1", n1141 and n1141.version)
+-- The newest: 1.15.0, one line (the tour's sample).
+local n115 = news[1]
+Check("newest news is 1.15.0", n115 and n115.version == "1.15.0", n115 and n115.version)
+Check("1.15.0: its line, no tour", n115 and n115.tour == nil and #n115.lines == 1 and (n115.lines[1]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+	== "Retake Tour: shows a marked sample for a missing skill, bait, food or catch.", n115 and n115.lines[1])
+-- Then 1.14.1, two lines (the zone skill on the menu, the bottom row).
+local n1141 = news[2]
+Check("then 1.14.1", n1141 and n1141.version == "1.14.1", n1141 and n1141.version)
 Check("1.14.1: 2 lines, no tour", n1141 and type(n1141.lines) == "table" and #n1141.lines == 2 and n1141.tour == nil,
 	n1141 and n1141.lines and #n1141.lines)
 Check("1.14.1 names Classic Zone Skill", table.concat(n1141 and n1141.lines or {}, " "):find(ns.L["Classic Zone Skill"], 1, true) ~= nil)
 -- Then 1.14.0, lines only (the redesign: Here, Fishing Guide, Catch Log, two pages, the data credit).
-local n114 = news[2]
-Check("newest news is 1.14.0", n114 and n114.version == "1.14.0", n114 and n114.version)
+local n114 = news[3]
+Check("then 1.14.0", n114 and n114.version == "1.14.0", n114 and n114.version)
 Check("1.14.0: 7 lines, no tour", n114 and type(n114.lines) == "table" and #n114.lines == 7 and n114.tour == nil,
 	n114 and n114.lines and #n114.lines)
 for i, line in ipairs(n114 and n114.lines or {}) do
@@ -36,7 +43,7 @@ for _, word in ipairs({ ns.L["Here"], ns.L["Fishing Guide"], ns.L["Catch Log"], 
 end
 
 -- Then 1.13.0, lines only (its features, each keyword in the accent).
-local newest = news[3]
+local newest = news[4]
 Check("then 1.13.0", newest and newest.version == "1.13.0", newest and newest.version)
 Check("1.13.0: 9 lines, no tour", newest and type(newest.lines) == "table" and #newest.lines == 9 and newest.tour == nil,
 	newest and newest.lines and #newest.lines)
@@ -49,7 +56,7 @@ for _, word in ipairs({ L0["Open Catches"], L0["Bait to Use"], L0["Auto Reapply"
 		L0["Apply Bait"] }) do
 	Check("1.13.0 names " .. word, joined:find(word, 1, true) ~= nil)
 end
-Check("then 1.12.0", news[4] and news[4].version == "1.12.0", news[4] and news[4].version)
+Check("then 1.12.0", news[5] and news[5].version == "1.12.0", news[5] and news[5].version)
 local entry
 for _, n in ipairs(news) do if n.version == "1.12.0" then entry = n end end
 Check("1.12.0 still listed", entry ~= nil)
@@ -122,11 +129,13 @@ end
 local L = ns.L
 local standalone = ns.standalone == true
 
--- 1. No bait in bags, no key bound: Marked Bait is gated off; the first step lights the menu.
+-- 1. No bait in bags, no key bound: Marked Bait is gated off; the first step lights the
+-- samples (TourSample.lua).
 local got, n = Walk("no bait")
 Check("no bait: Marked Bait gated", got[L["Marked Bait"]] == nil and n == 4)
 local menu = F.TourParts()
-Check("no bait: New Key Bindings lights the menu", got[L["New Key Bindings"]] == menu)
+Check("no bait: New Key Bindings lights the three sample baits", type(got[L["New Key Bindings"]]) == "table"
+	and #got[L["New Key Bindings"]] == 3)
 Check("no bait: Chevrons lights the menu", got[L["Chevrons"]] == menu)
 if standalone then
 	Check("options rows: Buttons Show the State", got[L["Buttons Show the State"]] and #got[L["Buttons Show the State"]] == 2)

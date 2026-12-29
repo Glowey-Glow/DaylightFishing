@@ -235,12 +235,14 @@ local function LureEnchant()
 	end
 end
 
--- The lure's bar under the selected bait (Core.lua DrawBait and MarkBestBait). left: its seconds.
-function Food.LureBar(under, left)
+-- The lure's bar under the selected bait (Core.lua DrawBait and MarkBestBait). left: its seconds;
+-- full: a sample's full time (TourSample.lua), else it is the lure's own.
+function Food.LureBar(under, left, full)
 	local menu = ns.Parts and ns.Parts.Menu()
 	if not menu or Fighting() then return end
 	lureBar = lureBar or MakeBar(menu)
 	if not (under and under:IsShown() and type(left) == "number" and left > 0) then return Stop(lureBar) end
+	if full then return Run(lureBar, under, GetTime() + left, full) end
 	local id = LureEnchant() or 0
 	local total = LURE_SECONDS[id] or lureSeen[id]
 	if not total or total < left then
@@ -301,7 +303,10 @@ end
 local function Tip(self)
 	local P = ns.Parts
 	local food = self.food
-	if food then
+	if self.sample then
+		GameTooltip:SetItemByID(self.shownID)
+		return ns.Sample.Tip()
+	elseif food then
 		GameTooltip:SetItemByID(food.id)
 	else
 		GameTooltip:SetText(L["Food"], Color("TITLE"))
@@ -350,7 +355,7 @@ local function Make(menu, size)
 	-- the click (as the baits).
 	b:SetAttribute("type2", "")
 	b:SetScript("PostClick", function(self, which)
-		if which ~= "RightButton" then return end
+		if which ~= "RightButton" or self.sample then return end
 		-- (Its Eat When Well Fed Ends box is in the pick: no modifier does more here.)
 		_G.DaylightFishing.OpenPick(self, SPEC)
 	end)
@@ -369,6 +374,10 @@ function Food.Refresh()
 		button:SetAttribute("type", nil)
 		button:SetAttribute("macrotext", nil)
 	end
+	-- (A tour with no food to eat: the sample's, with no action. TourSample.lua)
+	local sample = not food and ns.Sample.on and ns.Sample.FOOD or nil
+	button.sample = sample and true or nil
+	food = food or sample
 	-- (No food: the picked one's icon, else the best's, dimmed.)
 	local show = food and food.id
 	if not show then

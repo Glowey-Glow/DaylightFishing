@@ -361,7 +361,7 @@ local channeling = false    -- a line is out
 
 local menu, cast, baitButtons = nil, nil, {}
 local weaponButtons = {}   -- the menu's Weapon Swap: the weapons Fishing Mode puts back on
-local UpdateBroker, UpdateMenu, UpdateCatch, RefreshPanel, UpdateSkill
+local UpdateBroker, UpdateMenu, UpdateCatch, RefreshPanel, UpdateSkill, Caught
 -- For Controller Only (below the trainer box): Sync(ending) opens or closes the sub menus Always
 -- On keeps open, Back(frame) is B on one.
 local SubMenus = {}
@@ -439,6 +439,7 @@ local function BaitButton(i)
 	if b then return b end
 	b = IconButton(nil, menu, SIZE, function(self)
 		if self.itemID then GameTooltip:SetItemByID(self.itemID) end
+		if self.sample then return ns.Sample.Tip() end
 		GameTooltip:AddLine(L["Click: put it on the fishing pole."], TextColor("TEXT"))
 		GameTooltip:AddLine(L["Right-click: pick the bait to use."], TextColor("TEXT"))
 		-- (The bait the Apply Bait key uses: marked by Fishing.MarkBestBait, below.)
@@ -479,7 +480,7 @@ local function BaitButton(i)
 	-- (Fishing.OpenBaitPick). Set here, as the button is made: out of a fight (UpdateMenu).
 	b:SetAttribute("type2", "")
 	b:SetScript("PostClick", function(self, button)
-		if button ~= "RightButton" then return end
+		if button ~= "RightButton" or self.sample then return end
 		-- (Its Reapply When It Runs Out box is in the pick: no modifier does more here.)
 		_G.DaylightFishing.OpenBaitPick(self)
 	end)
@@ -494,6 +495,7 @@ local function WeaponButton(i)
 	if b then return b end
 	b = IconButton(nil, menu, SIZE, function(self)
 		if self.link then GameTooltip:SetHyperlink(self.link) end
+		if self.sample then return ns.Sample.Tip() end
 		GameTooltip:AddLine(L["Goes back on when Fishing Mode ends."], TextColor("TEXT"))
 	end)
 	weaponButtons[i] = b
@@ -563,6 +565,7 @@ local function BuildMenu()
 	end)
 	menu.skillButton:SetScript("OnClick", function()
 		GameTooltip:Hide()
+		if _G.DaylightFishing.Sampled("skill") then return end
 		_G.DaylightFishing.ToggleTrainers()
 	end)
 
@@ -626,6 +629,13 @@ local function BuildMenu()
 	menu.empty:SetText(L["No bait in bags"])
 	ns.Host.Ink(menu.empty, "OFF")
 
+	-- (A tour's samples: said on the menu itself, above its bottom row. UpdateMenu, TourSample.lua.)
+	menu.sampleTag = API.Text(menu, "tiny", "CENTER")
+	menu.sampleTag:SetPoint("BOTTOM", 0, 26)
+	menu.sampleTag:SetText(L["Sample"])
+	ns.Host.Ink(menu.sampleTag, "pop")
+	menu.sampleTag:Hide()
+
 	-- This session's catch: hover for all of it.
 	menu.catch = CreateFrame("Frame", nil, menu)
 	menu.catch:SetPoint("BOTTOMLEFT", PAD, 9)
@@ -637,6 +647,11 @@ local function BuildMenu()
 	menu.catch:SetScript("OnEnter", function(self)
 		menu.catch.text:SetTextColor(API.Accent())
 		ns.Host.TipLines(self, function(t)
+			if self.sample then
+				t.Line(L["Caught"], "TITLE")
+				t.Line(L["Sample"], "VALUE")
+				return
+			end
 			_G.DaylightFishing.CatchTooltip(GameTooltip, "title")
 			t.Blank()
 			t.Line(L["Click: catch list"], "TEXT")
@@ -646,8 +661,8 @@ local function BuildMenu()
 		GameTooltip:Hide()
 		UpdateCatch()
 	end)
-	menu.catch:SetScript("OnMouseUp", function(_, button)
-		if button == "LeftButton" then
+	menu.catch:SetScript("OnMouseUp", function(self, button)
+		if button == "LeftButton" and not self.sample then
 			GameTooltip:Hide()
 			_G.DaylightFishing.ToggleCatchPanel()
 		end
@@ -686,9 +701,9 @@ local function BuildMenu()
 		if UpdateSkill then UpdateSkill() end
 		-- (Auto Reapply follows the lure the same way: on, gone, put back.)
 		if _G.DaylightFishing.SyncCast then _G.DaylightFishing.SyncCast() end
-		local left = BaitLeft()
+		local left, total = ns.Sample.Lure(BaitLeft(), menu.selected)
 		-- (The thin bar under the selected bait, draining with the bait: Food.lua.)
-		if ns.Food then ns.Food.LureBar(menu.selected, left) end
+		if ns.Food then ns.Food.LureBar(menu.selected, left, total) end
 		local under = menu.selected
 		if left and left > 0 and under and under:IsShown() then
 			menu.lure:ClearAllPoints()
@@ -734,10 +749,21 @@ function UpdateMenu(fromBags)
 			if type(link) == "string" then owed[#owed + 1] = link end
 		end
 	end
+	-- (A tour: what the character has nothing of shows its sample, TourSample.lua. A sample's button
+	-- has no action, and the cast button none either while Fishing isn't learned.)
+	local S = ns.Sample
+	local noSkill = S.on and FishingSkill() == nil
+	if S.on and #baits == 0 then baits = S.BAITS end
+	local owedSample = S.on and #owed == 0 and Get("restoreWeapons") ~= false
+	if owedSample then owed = S.WEAPONS end
 	local sig = {}
 	for i, bait in ipairs(baits) do sig[i] = bait.id .. "x" .. bait.count end
 	sig = table.concat(sig, ",") .. "|" .. table.concat(owed, ",") .. "|" .. (ns.Open and ns.Open.Sig() or "")
 		.. "|" .. (ns.Food and ns.Food.Sig() or "")
+	if S.on then
+		sig = sig .. "|sample" .. tostring(noSkill) .. tostring(baits == S.BAITS) .. tostring(owedSample)
+			.. tostring(Caught() == 0)
+	end
 	if fromBags == true and sig == menu.drawn then return end
 	menu.drawn = sig
 	ns.Host.Rescale(menu)
@@ -749,8 +775,9 @@ function UpdateMenu(fromBags)
 		local b = BaitButton(i)
 		b.itemID = bait.id
 		b.cant = bait.cant
-		b:SetAttribute("type", "macro")
-		b:SetAttribute("macrotext", "/use " .. bait.use .. "\n/use 16")
+		b.sample = bait.sample
+		b:SetAttribute("type", not bait.sample and "macro" or nil)
+		b:SetAttribute("macrotext", not bait.sample and ("/use " .. bait.use .. "\n/use 16") or nil)
 		b.icon:SetTexture(C_Item.GetItemIconByID(bait.id))
 		b.count:SetText(bait.count > 1 and bait.count or "")
 		b:ClearAllPoints()
@@ -772,6 +799,7 @@ function UpdateMenu(fromBags)
 	x = x + GAP
 	cast:ClearAllPoints()
 	cast:SetPoint("TOPLEFT", menu, "TOPLEFT", x, top)
+	cast:SetAttribute("type", not noSkill and "macro" or nil)
 	cast:SetAttribute("macrotext", "/cast " .. FishingName())
 	-- (The key is named under the button, by cast.Say.)
 	cast.key:SetText("")
@@ -798,7 +826,7 @@ function UpdateMenu(fromBags)
 	local wx = right - (#owed * SIZE + (#owed - 1) * GAP) / 2
 	for i, link in ipairs(owed) do
 		local b = WeaponButton(i)
-		b.link = link
+		b.link, b.sample = link, owedSample or nil
 		b.icon:SetTexture(C_Item.GetItemIconByID(link) or (_G.GetItemIcon and _G.GetItemIcon(link)))
 		b:ClearAllPoints()
 		b:SetPoint("TOPLEFT", menu, "TOPLEFT", wx + (i - 1) * (SIZE + GAP), top - (CAST_SIZE - SIZE) / 2)
@@ -812,17 +840,26 @@ function UpdateMenu(fromBags)
 	-- (The Here strip, right of the catch count: Waters.lua. Same row, same size.)
 	if ns.Waters then ns.Waters.Place(menu) end
 	UpdateSkill()
+	-- (A sample on the menu: the word on a line of its own.)
+	local tag = false
+	for _, part in ipairs({ "skill", "food", "baits", "open", "weapons", "caught", "here" }) do
+		tag = tag or _G.DaylightFishing.Sampled(part)
+	end
+	menu.sampleTag:SetShown(tag)
 	-- (1.14.1: 40, not 30: the bottom row clear of the Cast and Weapon Swap labels above it.)
-	menu:SetSize(width, -top + CAST_SIZE + 40)
+	menu:SetSize(width, -top + CAST_SIZE + 40 + (tag and 14 or 0))
 	SkinWindow(menu)
 	-- (The catch list beside it, once the menu has its size: only when that or the catch changed.)
 	RefreshPanel(true)
 end
 
-local function ShowMenu(show)
+-- fight: a fight ends Fishing Mode (it ends a tour too). Else the menu a tour shows stays until the
+-- tour is over (Fishing.Preview), whatever Fishing Mode does meanwhile.
+local function ShowMenu(show, fight)
 	OutOfCombat(function()
 		BuildMenu()
-		if show and active and Get("showMenu") then
+		local tour = not fight and menu.previews and menu.previews.tour
+		if (show and active and Get("showMenu")) or tour then
 			UpdateMenu()
 			menu:Show()
 		else
@@ -1668,7 +1705,7 @@ local function Leave(reason)
 	Unfade()
 	KeepWater()
 	RestoreSettings()
-	ShowMenu(false)
+	ShowMenu(false, reason == "combat")
 	SubMenus.Sync(true)
 	-- (The bait pick, a plain frame: it closes at once, in a fight too.)
 	if _G.DaylightFishing.CloseBaitPick then _G.DaylightFishing.CloseBaitPick() end
@@ -1727,6 +1764,14 @@ ns.Parts = { Get = Get, IconButton = IconButton, SkinWindow = SkinWindow, Print 
 	Me = me,
 	DB = function() return db, char end,
 	Skill = FishingSkill,
+	-- (What the menu and the Fishing Guide show: the skill, or in a tour without one its sample. Only
+	-- for showing: Fishing Mode and the Catch Log ask Skill.)
+	ShownSkill = function()
+		local rank, cap, mod = FishingSkill()
+		local S = ns.Sample
+		if rank == nil and S.on then return S.SKILL, S.CAP, S.BONUS end
+		return rank, cap, mod
+	end,
 	PoleEquipped = PoleEquipped,
 	Enter = Enter,
 	Leave = Leave,
@@ -1895,7 +1940,7 @@ function Fishing.MarkBestBait()
 	-- (The selected bait, key or not: shift-right-click toggles Auto Reapply on it, and the comet.)
 	if menu then menu.selected = best end
 	-- (The lure's bar follows the selected bait.)
-	if menu and ns.Food and menu:IsShown() then ns.Food.LureBar(best, BaitLeft()) end
+	if menu and ns.Food and menu:IsShown() then ns.Food.LureBar(best, ns.Sample.Lure(BaitLeft(), best)) end
 	Fishing.SyncComet()
 	if Fishing.SyncBaitPick then Fishing.SyncBaitPick() end
 end
@@ -2177,16 +2222,26 @@ end
 -- nothing needs it, unless Fishing Mode came on meanwhile. Out of a fight only (the menu holds
 -- secure buttons).
 function Fishing.Preview(why, on)
-	if InCombatLockdown() then return end
+	if InCombatLockdown() then
+		-- (Ended inside a fight: let go as it ends, unless it was asked for again since.)
+		if not on and menu and menu.previews and menu.previews[why] then
+			local mine = menu.previews[why]
+			later[#later + 1] = function()
+				if menu.previews[why] == mine then Fishing.Preview(why, false) end
+			end
+		end
+		return
+	end
 	BuildMenu()
 	menu.previews = menu.previews or {}
 	if on then
-		if not menu:IsShown() or next(menu.previews) then
+		-- (A tour is noted over Fishing Mode's own menu too: Fishing Mode may end while it runs.)
+		if why == "tour" or not menu:IsShown() or next(menu.previews) then
 			if not menu:IsShown() then
 				UpdateMenu()
 				menu:Show()
 			end
-			menu.previews[why] = true
+			menu.previews[why] = {}
 		end
 	elseif menu.previews[why] then
 		menu.previews[why] = nil
@@ -2197,7 +2252,45 @@ end
 function Fishing.TourPreview(on)
 	-- (The quiet screen holds off while a tour runs: looked at again once it has started or ended.)
 	C_Timer.After(0, fader.Wake)
-	Fishing.Preview("tour", on)
+	-- (The samples for what the character has nothing of: on before the menu is drawn, off with the
+	-- tour whatever ended it, and the menu, shown or not, drawn from the character's own again.)
+	local fight = InCombatLockdown()
+	ns.Sample.Set(on == true and not fight)
+	local function Draw()
+		if not menu then return end
+		UpdateMenu()
+		menu.Wake()
+		if ns.Waters and ns.Waters.Refresh then ns.Waters.Refresh() end
+	end
+	if on then
+		Fishing.Preview("tour", true)
+		Draw()
+	else
+		if fight then later[#later + 1] = Draw else Draw() end
+		Fishing.Preview("tour", false)
+	end
+end
+
+-- Whether a part of the menu shows its sample now (TourParts' names, and "baits", "cast", "here").
+function Fishing.Sampled(part)
+	if not ns.Sample.on then return false end
+	local f
+	if part == "skill" or part == "cast" then
+		return FishingSkill() == nil
+	elseif part == "baits" then
+		f = baitButtons[1]
+	elseif part == "food" then
+		f = ns.Food and ns.Food.Button()
+	elseif part == "open" then
+		f = _G.DaylightFishingMenuOpen
+	elseif part == "weapons" then
+		f = weaponButtons[1]
+	elseif part == "caught" then
+		f = menu and menu.catch
+	elseif part == "here" then
+		f = ns.Waters and ns.Waters.strip
+	end
+	return f ~= nil and f:IsShown() == true and f.sample == true
 end
 
 -- Move the Menu (its options row): frames unlocked to drag, through GloweyLib's Host.SetUnlocked
@@ -2342,14 +2435,20 @@ local function Session()
 	return char.session
 end
 
-local function Caught()
-	return char and Session().caught or 0
+-- (Read only: a session is made by its first catch.)
+function Caught()
+	local s = char and char.session
+	return s and s.caught or 0
 end
 
 -- noPanel: the menu's own count only (UpdateMenu draws the catch list after it has its size).
 function UpdateCatch(noPanel)
 	if menu and menu.catch then
 		local n = Caught()
+		-- (A tour with nothing caught: a sample count, not beside the open list of the real ones.)
+		local list = _G.DaylightFishingCatch
+		menu.catch.sample = (ns.Sample.on and n == 0 and not (list and list:IsShown())) or nil
+		if menu.catch.sample then n = ns.Sample.CAUGHT end
 		menu.catch.text:SetText(L["%d Caught"]:format(n))
 		menu.catch.text:SetTextColor(TextColor(n > 0 and "VALUE" or "OFF"))
 		-- (Wide enough for the chevron after the words: 4 + 8 px.)
@@ -2368,8 +2467,8 @@ end
 -- What came up this session, the most first.
 function Fishing.SortedCatch()
 	local list = {}
-	if not char then return list end
-	for _, item in pairs(Session().items) do list[#list + 1] = item end
+	if not (char and char.session) then return list end
+	for _, item in pairs(char.session.items) do list[#list + 1] = item end
 	table.sort(list, function(x, y)
 		if x.count ~= y.count then return x.count > y.count end
 		return (x.name or "") < (y.name or "")
@@ -2596,10 +2695,11 @@ local function NextRank(skill, cap)
 end
 
 -- Whether the next rank can be learned now (skill, and level where it asks).
-local function CanLearn(rank, skill)
+-- (level: the tour's sample level, else the character's.)
+local function CanLearn(rank, skill, level)
 	if not rank then return false end
 	if (skill or 0) < rank.trainAt then return false end
-	return not rank.level or (UnitLevel("player") or 0) >= rank.level
+	return not rank.level or (level or UnitLevel("player") or 0) >= rank.level
 end
 
 -- The top row's right: the zone skill, "Zone 75" in its color (WatersGuide.lua Waters.MenuZone),
@@ -2619,7 +2719,7 @@ end
 
 function UpdateSkill()
 	if not menu or not menu.skillBar then return end
-	local skill, cap = FishingSkill()
+	local skill, cap, mod = ns.Parts.ShownSkill()
 	local bar, mark = menu.skillBar, menu.skillMark
 	local name = ns.GameText("PROFESSIONS_FISHING", L["Fishing"])
 	menu.skillMax:SetText("")
@@ -2634,7 +2734,6 @@ function UpdateSkill()
 	-- At the top rank there's nothing left to train: "Fishing Maxed" says so.
 	-- With a bonus on (gear, the bait): the boosted skill after it, "60 / 150 (160)", in the accent.
 	local text = skill .. " / " .. (cap or skill)
-	local _, _, mod = FishingSkill()
 	if (mod or 0) > 0 then
 		local r, g, b = API.Accent()
 		text = text .. (" |cff%02x%02x%02x(%d)|r"):format(math.floor((r or 1) * 255 + 0.5),
@@ -2714,7 +2813,7 @@ end
 
 -- What the next rank takes, short: where to get it, then the skill it's usable at. The level only
 -- when you're under it.
-local function HowText(rank)
+local function HowText(rank, level)
 	local text
 	if rank.how == "book" then
 		text = L["Buy \"%s\" from %s in %s for %s."]:format(BookName(rank), rank.who, PlaceName(rank.spot), MoneyText(rank.price))
@@ -2731,7 +2830,7 @@ local function HowText(rank)
 	elseif rank.trainAt > 0 then
 		text = Then(text, (rank.how == "book" and L["Use it at %d Fishing."] or L["Train it at %d Fishing."]):format(rank.trainAt))
 	end
-	if rank.level and (UnitLevel("player") or 0) < rank.level then
+	if rank.level and (level or UnitLevel("player") or 0) < rank.level then
 		text = Then(text, L["Needs level %d."]:format(rank.level))
 	end
 	return text
@@ -2739,18 +2838,19 @@ end
 
 -- The next rank for the Fishing Guide (WatersGuide.lua): its title, what it takes and whether it can
 -- be learned now; nil at the top rank.
-ns.Parts.NextRank = function()
-	local skill, cap = FishingSkill()
+ns.Parts.NextRank = function(level)
+	local skill, cap = ns.Parts.ShownSkill()
 	local rank = NextRank(skill, cap)
 	if not rank then return nil end
-	return RankTitle(rank), HowText(rank), CanLearn(rank, skill)
+	return RankTitle(rank), HowText(rank, level), CanLearn(rank, skill, level)
 end
 
 -- Kept short: the next rank as the title, what it takes (wrapped), whether you can learn it, the
 -- click. The skill itself is on the bar already.
 function Fishing.SkillTooltip(anchor)
-	local skill, cap, mod = FishingSkill()
+	local skill, cap, mod = ns.Parts.ShownSkill()
 	local rank = NextRank(skill, cap)
+	local sample = Fishing.Sampled("skill")
 	-- (Host.TipLines: each line in a role of the look, owned and shown there: Host.lua)
 	ns.Host.TipLines(anchor, function(t)
 		-- (The bonus on now, from gear, the lure and Well Fed: "Fishing 60, +100 from gear, lure and
@@ -2771,7 +2871,7 @@ function Fishing.SkillTooltip(anchor)
 		if zoneLine then t.Line(zoneLine, "TEXT", true) end
 		t.Line(HowText(rank), "TEXT", true)
 		if CanLearn(rank, skill) then t.Line(L["Ready to learn."], "GOOD") end
-		t.Line(L["Click: where to go"], "OFF")
+		if sample then t.Line(L["Sample"], "VALUE") else t.Line(L["Click: where to go"], "OFF") end
 	end, "ANCHOR_TOP")
 end
 
@@ -3215,8 +3315,7 @@ end
 -- how: "title" (the menu's count: the heading is the tooltip's title, and no count row, the count
 -- is right beside it) or "section" (the data text: the heading as a line, then "Catches | 3").
 function Fishing.CatchTooltip(tip, how)
-	local s = char and Session()
-	local n = s and s.caught or 0
+	local n = Caught()
 	-- (Any tooltip, a broker display's too: the lines in the look's roles, Host.Color.)
 	if how == "title" then
 		tip:SetText(L["Caught"], ns.Host.Color("TITLE"))

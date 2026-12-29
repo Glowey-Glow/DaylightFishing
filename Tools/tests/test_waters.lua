@@ -408,9 +408,12 @@ end
 local cs = byTitle[L["Classic Zone Skill"]]
 Check("O: the Classic Zone Skill step", cs ~= nil and cs.options == true)
 if cs and MODE == "standalone" then
+	-- (Laid out by the anchors: the row is lit only inside the settings window's view.)
+	REAL_GEOMETRY = true
 	cs.open()
 	RunTimers(0.5)
 	local t = cs.target()
+	REAL_GEOMETRY = false
 	Check("O: it shows the Classic Zone Skill row on More", type(t) == "table" and t[1] and t[1]:IsVisible())
 	if NS.Guide.CloseOptions then NS.Guide.CloseOptions() end
 	RunTimers(1)

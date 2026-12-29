@@ -24,6 +24,17 @@ local function Part(name)
 	return f
 end
 
+-- A card's text, with "Sample" on a line of its own while the part it lights shows one
+-- (TourSample.lua; the menu and the Fishing Guide say it themselves).
+local function Marked(name, text)
+	return function()
+		local words = type(text) == "function" and text() or text
+		local F = Fishing()
+		if F and F.Sampled and F.Sampled(name) then return words .. "\n" .. Pop(L["Sample"]) end
+		return words
+	end
+end
+
 -- What's New tour helpers (Guide.lua MINOR 4): the baits shown on the menu (else the menu), the
 -- bait the Apply Bait key marks (Core.lua Fishing.MarkBestBait), and an options row.
 local function BaitsOrMenu()
@@ -42,15 +53,68 @@ local function BaitKeyBound()
 	local F = Fishing()
 	return GetBindingKey ~= nil and F ~= nil and F.BAIT_BINDING ~= nil and GetBindingKey(F.BAIT_BINDING) ~= nil
 end
--- The rows (by saved key, else by label) on the Fishing page; nil when none is on screen.
+-- Whether a setting is on (on unless saved off: every one asked here is on by default).
+local function On(key)
+	local P = ns.Parts
+	return not (P and P.Get) or P.Get(key) ~= false
+end
+-- Whether f lies inside area (top to bottom), both on screen.
+local function Inside(f, area)
+	local t, b, at, ab = f:GetTop(), f:GetBottom(), area:GetTop(), area:GetBottom()
+	return t ~= nil and b ~= nil and at ~= nil and ab ~= nil and t <= at + 1 and b >= ab - 1
+end
+-- The rows (by saved key, else by label) on the options page; nil when none is on screen. Daylight
+-- UI has scrolled to the step's setting (Guide.OpenOption); Glowey's settings window opens at the
+-- page's top, so it is scrolled here to the first row, and only rows inside it are lit.
 local function Rows(list)
 	local out = {}
 	for _, r in ipairs(list) do
 		local row = Guide.OptionRow(r[1], r[2])
 		if row then out[#out + 1] = row end
 	end
+	local w = ns.standalone and _G.GloweyOptions or nil
+	local sc, body = w and w.scroll, w and w.body
+	if out[1] and sc and body then
+		local all = true
+		for _, row in ipairs(out) do all = all and Inside(row, sc) end
+		local top, rt = body:GetTop(), out[1]:GetTop()
+		if not all and top and rt then
+			local most = math.max(0, (body:GetHeight() or 0) - (sc:GetHeight() or 0))
+			sc:SetVerticalScroll(math.max(0, math.min(most, top - rt - 12)))
+		end
+		for i = #out, 1, -1 do
+			if not Inside(out[i], sc) then table.remove(out, i) end
+		end
+	end
 	return #out > 0 and out or nil
 end
+-- The Fishing Mode step's words, by what the settings make true: how it starts (Turn On with a Pole
+-- Equipped, Equip Fishing Pole, Show the Fishing Menu), or what it does while on (Set the Sound for
+-- Fishing, Re-Equip Weapons). Nothing true left to say: the key point alone.
+local function ModeText()
+	if Active() then
+		local sound, back = On("sound"), On("restoreWeapons")
+		if sound and back then return L["Pole in hand, sound set for fishing. Weapons go back on when it ends."] end
+		if sound then return L["Pole in hand, sound set for fishing."] end
+		return back and L["Weapons go back on when Fishing Mode ends or a fight starts."] or ""
+	end
+	local auto, equip, shown = On("autoMode"), On("equipPole"), On("showMenu")
+	if auto and equip and shown then
+		return L["Start with /fish or by equipping a pole: the pole goes on and this menu shows under the character."]
+	end
+	local t = {}
+	if equip then
+		if auto then t[#t + 1] = L["/fish or equip a pole."] end
+		t[#t + 1] = L["Equips the best fishing pole in bags."]
+	else
+		t[#t + 1] = L["Equip a fishing pole first."]
+		if auto then t[#t + 1] = L["Pole on: Fishing Mode on. Pole off: Fishing Mode off."] end
+	end
+	if shown then t[#t + 1] = L["Baits and the cast button, under the character."] end
+	return table.concat(t, " ")
+end
+-- The Fishing Guide open before its step (the player's own, or Fishing Guide Always On): it stays.
+local guideWasOpen = false
 -- (Options open from one step to the next; closed after the last step that shows them.)
 local function CloseUnlessNext(nextStep)
 	if not (nextStep and nextStep.options) then Guide.CloseOptions() end
@@ -102,6 +166,12 @@ local function NewsLines1141()
 	for k, line in ipairs(lines) do news1141[k] = line end
 	return news1141
 end
+-- 1.15.0's line, the same way: the tour's sample (TourSample.lua).
+local news115 = {}
+local function NewsLines115()
+	news115[1] = string.format(L["%s: shows a marked sample for a missing skill, bait, food or catch."], Pop(L["Retake Tour"]))
+	return news115
+end
 -- 1.14.0's lines, the same way.
 local news114 = {}
 local function NewsLines114()
@@ -127,6 +197,7 @@ do
 		NewsLines113()
 		NewsLines114()
 		NewsLines1141()
+		NewsLines115()
 		-- (The welcome's line with the fishing key's own name: the settings are read by now.)
 		local P = ns.Parts
 		local key = P and P.KeyText and P.KeyText()
@@ -138,6 +209,7 @@ end
 
 -- What changed, newest first: shown once after an update ("What's new" in the options shows them again).
 local NEWS = {
+	{ version = "1.15.0", lines = NewsLines115() },
 	{ version = "1.14.1", lines = NewsLines1141() },
 	{ version = "1.14.0", lines = NewsLines114() },
 	{ version = "1.13.0", lines = NewsLines113() },
@@ -148,16 +220,16 @@ local NEWS = {
 		finished = function() local F = Fishing() if F and F.TourPreview then F.TourPreview(false) end end,
 		steps = {
 		{ title = L["New Key Bindings"],
-		  text = function()
+		  text = Marked("baits", function()
 			return string.format(L["%s and %s, for keys or controller buttons."], Pop(L["Start or Stop Fishing"]), Pop(L["Apply Bait"]))
-		  end,
+		  end),
 		  key = L["Bind them in Key Bindings > AddOns."],
 		  target = BaitsOrMenu },
 		{ title = L["Marked Bait"],
 		  when = BaitKeyBound,
-		  text = function()
+		  text = Marked("baits", function()
 			return string.format(L["%s uses the bait with the key in its corner and a blue ring."], Pop(L["Apply Bait"]))
-		  end,
+		  end),
 		  key = L["Fishing Mode off, no bait or a fight: the chat says why."],
 		  target = MarkedBait },
 		{ title = L["Chevrons"],
@@ -255,32 +327,27 @@ ns.FishingTour = {
 	finished = function() local F = Fishing() if F and F.TourPreview then F.TourPreview(false) end end,
 	steps = {
 	{ title = L["Fishing Mode"],
-	  text = function()
-		if Active() then
-			return L["Pole in hand, sound set for fishing. Weapons go back on when it ends."]
-		end
-		return L["Start with /fish or by equipping a pole: the pole goes on and this menu shows under the character."]
-	  end,
+	  text = ModeText,
 	  key = function()
 		if Active() then return L["Turn Fishing Mode off with the X or /fish."] end
 		return L["/fish turns Fishing Mode on or off."]
 	  end,
 	  part = function() local menu = Parts() return menu end },
 	{ title = L["Skill"],
-	  text = L["The skill, its rank's cap and, in the accent color, the skill with gear, bait and food."],
+	  text = Marked("skill", L["The skill, its rank's cap and, in the accent color, the skill with gear, bait and food."]),
 	  key = L["Click it: where to train next."],
 	  part = function() return Part("skill") end },
 	{ title = L["Food"],
 	  when = function() return Part("food") ~= nil end,
-	  text = function()
+	  text = Marked("food", function()
 		return string.format(L["Right-click: pick the food, and %s."], Pop(L["Eat When Well Fed Ends"]))
-	  end,
+	  end),
 	  key = L["Click: eat it."],
 	  part = function() return Part("food") end },
 	{ title = L["Baits"],
-	  text = function()
+	  text = Marked("baits", function()
 		return string.format(L["Time left under the bait on. Right-click: pick the bait, and %s."], Pop(L["Reapply When It Runs Out"]))
-	  end,
+	  end),
 	  key = L["Click a bait to put it on the pole."],
 	  part = function()
 		local menu, baits = Parts()
@@ -288,13 +355,14 @@ ns.FishingTour = {
 		return menu
 	  end },
 	{ title = L["One Key"],
-	  text = function()
+	  text = Marked("cast", function()
 		local _, _, _, key = Parts()
-		if key then
+		-- (Hook Without Clicking the Bobber off: the key only casts, Core.lua UpdateBinding.)
+		if key and On("softInteract") then
 			return L["Bobber splashes: press the same key to hook."]
 		end
 		return L["Click this button to cast."]
-	  end,
+	  end),
 	  key = function()
 		local _, _, _, key = Parts()
 		if key and Active() then
@@ -316,38 +384,46 @@ ns.FishingTour = {
 	  part = function() local _, _, cast = Parts() return cast end },
 	{ title = L["Open Catches"],
 	  when = function() return Part("open") ~= nil end,
-	  text = L["A fished clam, chest or trunk: click to open one."],
+	  text = Marked("open", L["A fished clam, chest or trunk: click to open one."]),
 	  key = L["One press opens one catch."],
 	  part = function() return Part("open") end },
 	{ title = L["Weapon Swap"],
 	  when = function() return Part("weapons") ~= nil end,
-	  text = L["Goes back on when Fishing Mode ends."],
+	  text = Marked("weapons", L["Goes back on when Fishing Mode ends."]),
 	  key = L["Fights: end Fishing Mode and put weapons back on."],
 	  part = function() return Part("weapons") end },
 	{ title = L["Caught"],
-	  text = L["This session's catches."],
+	  text = Marked("caught", L["This session's catches."]),
 	  key = L["Click: catch list"],
 	  part = function() return Part("caught") end },
 	{ title = L["Here"],
 	  when = function() return Part("here") ~= nil end,
-	  text = L["What is caught in this zone, the most first, with its share of the catches."],
+	  text = Marked("here", L["What is caught in this zone, the most first, with its share of the catches."]),
 	  key = L["Click it: the Fishing Guide."],
 	  part = function() return Part("here") end },
 	{ title = L["Fishing Guide"],
 	  when = function() return Part("here") ~= nil end,
-	  -- (The panel opens for this step and closes after it: Waters.lua / WatersGuide.lua.)
-	  open = function() if ns.Waters and ns.Waters.Open then ns.Waters.Open(true) end end,
-	  close = function() if ns.Waters and ns.Waters.Open then ns.Waters.Open(false) end end,
+	  -- (The panel opens for this step and closes after it, unless it was open already: Waters.lua /
+	  -- WatersGuide.lua.)
+	  open = function()
+		guideWasOpen = Part("guide") ~= nil
+		if ns.Waters and ns.Waters.Open then ns.Waters.Open(true) end
+	  end,
+	  close = function()
+		if not guideWasOpen and ns.Waters and ns.Waters.Open then ns.Waters.Open(false) end
+	  end,
 	  text = L["This zone's catches and quest levels, zones for the level, and the next rank."],
 	  key = L["Click a zone: waypoint."],
 	  target = function() return Part("guide") end },
 	{ title = L["Fights"],
-	  text = L["Weapons go back on at once, shield and all."],
+	  -- (Re-Equip Weapons off: they don't, so the key point alone.)
+	  text = function() return On("restoreWeapons") and L["Weapons go back on at once, shield and all."] or "" end,
 	  key = L["A fight ends Fishing Mode: turn it on again after."] },
 	{ title = L["Classic Zone Skill"], options = true,
 	  open = function() Guide.OpenOption("more", "classicSkill") end,
 	  text = L["Off by default. On: the Fishing Guide adds the zone's skill from Classic data."],
-	  key = L["Turn it on here."],
+	  -- (On already: nothing to turn on.)
+	  key = function() return not (ns.Parts and ns.Parts.Get("classicSkill") == true) and L["Turn it on here."] or nil end,
 	  target = function() return Rows({ { "classicSkill", L["Classic Zone Skill"] } }) end,
 	  close = CloseUnlessNext },
 	{ title = L["Settings"],

@@ -60,6 +60,10 @@
    on the real Daylight UI (test_waters_dui.lua): the More rows and the panel opened from the strip.
 15. Make a Macro (test_macro.lua), standalone and on the fake Daylight UI: one macro, made then edited,
    also with no GetMacroIndexByName (found through GetMacroInfo, account and character slots).
+16. The Fishing tour under the player's own settings (test_tour_settings.lua), standalone and on the fake
+   Daylight UI: the cards' words, the menu and the Fishing Guide after it, a fight, rows below the view.
+17. The Fishing tours for a character with nothing (test_tour_sample.lua), standalone and on the fake Daylight
+   UI: what each card's lit part shows, the samples' inert buttons, nothing saved, all gone after.
 Exit code 0: all green.
 """
 import io, os, re, sys
@@ -68,7 +72,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 HARNESS = os.environ.get("GLOWEY_HARNESS", r"E:\daylight\standalone-harness")
 LOCALES = ["deDE", "esES", "frFR", "koKR", "ruRU", "zhCN"]
-OWN = ["FishingGuide.lua", "Food.lua", "Core.lua", "Safety.lua", "Waters.lua", "WatersGuide.lua", "Open.lua", "Clashes.lua", "Options.lua"]
+OWN = ["FishingGuide.lua", "TourSample.lua", "Food.lua", "Core.lua", "Safety.lua", "Waters.lua", "WatersGuide.lua", "Open.lua", "Clashes.lua", "Options.lua"]
 
 
 def text(p):
@@ -677,6 +681,8 @@ def main():
         fails += check_tour(mode, "test_options.lua", "options and menu", "hat_world.lua")
         fails += check_tour(mode, "test_waters_log.lua", "catch log", "hat_world.lua")
         fails += check_tour(mode, "test_waters.lua", "fishing guide", "hat_world.lua")
+        fails += check_tour(mode, "test_tour_settings.lua", "tour under other settings", "hat_world.lua")
+        fails += check_tour(mode, "test_tour_sample.lua", "tour with nothing", "hat_world.lua")
     fails += check_real_dui()
     for f in fails:
         print("FAIL", f)

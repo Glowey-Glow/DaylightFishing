@@ -70,8 +70,17 @@ local function KeyName()
 	return GetBindingText and GetBindingText(key, 1) or key
 end
 
+-- A tour with nothing to open: the menu's button shows a sample, with no action (TourSample.lua).
+local function SampleCatch()
+	return found == nil and ns.Sample.on and Get("openCatches") ~= false and ns.Sample.OPEN or nil
+end
+
 -- (The menu's and the window's tooltip: the item, then what a press does.)
-local function Tooltip()
+local function Tooltip(self)
+	if self == menuButton and self.sample then
+		GameTooltip:SetItemByID(ns.Sample.OPEN.id)
+		return ns.Sample.Tip()
+	end
 	if found then
 		GameTooltip:SetItemByID(found)
 	else
@@ -123,8 +132,14 @@ end
 
 local function Dress(b)
 	if not b then return end
-	b.icon:SetTexture(found and C_Item.GetItemIconByID(found) or 134400)
-	b.count:SetText(foundCount > 1 and foundCount or "")
+	local id, count = found, foundCount
+	if b == menuButton then
+		local sample = SampleCatch()
+		b.sample = sample and true or nil
+		if sample then id, count = sample.id, sample.count end
+	end
+	b.icon:SetTexture(id and C_Item.GetItemIconByID(id) or 134400)
+	b.count:SetText(count > 1 and count or "")
 end
 
 -- The key binding's button (Key Bindings > AddOns > Glowey's Fishing > Open Catch): hidden, as Apply
@@ -243,7 +258,7 @@ end)
 -- returned while there is something to open, else hidden (nil).
 function Open.MenuButton(menu)
 	if not menu then return nil end
-	local want = Get("openCatches") ~= false and found ~= nil
+	local want = Get("openCatches") ~= false and (found ~= nil or SampleCatch() ~= nil)
 	if not menuButton and not want then return nil end
 	if not menuButton then
 		menuButton = P.IconButton("DaylightFishingMenuOpen", menu, P.SIZE, Tooltip)
